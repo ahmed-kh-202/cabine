@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && (request.auth.token.email == 'ahmedkhadher202@gmail.com'
+            || exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
+    }
+
+    match /admins/{adminEmail} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if request.resource.data.email == 'ahmedkhadher202@gmail.com'
+        || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow create: if true;
+      allow read: if true;
+      allow update, delete: if isAdmin();
+    }
+
+    match /inventory/{itemId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /technicians/{techId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
