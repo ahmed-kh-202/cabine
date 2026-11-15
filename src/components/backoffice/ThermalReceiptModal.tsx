@@ -5,6 +5,7 @@
  * Fully bilingual (Arabic RTL & French LTR) with monospace numbers/codes.
  */
 import React, { useMemo } from 'react';
+import { loadLocalShopSettings, BRAND } from '../../lib/shop';
 import { motion } from 'motion/react';
 import { Printer, X, ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Booking, Language } from '../../types';
@@ -19,26 +20,8 @@ interface ThermalReceiptModalProps {
 export default function ThermalReceiptModal({ language, booking, onClose }: ThermalReceiptModalProps) {
   const isAr = language === 'ar';
 
-  // Read shop settings from localStorage
-  const shopSettings = useMemo(() => {
-    try {
-      const stored = localStorage.getItem('cabine_settings');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed?.settings) return parsed.settings;
-      }
-    } catch {
-      // Fallback
-    }
-    return {
-      shopNameAr: 'Cabine Repair',
-      shopNameFr: 'Cabine Repair',
-      address: 'شارع الحبيب بورقيبة، قابس المدينة',
-      addressFr: 'Avenue Habib Bourguiba, Gabès',
-      phone: '+216 55 123 456',
-      email: 'contact@cabinerepair.tn',
-    };
-  }, []);
+  // Shop info from the Settings tab (local cache of Firestore settings/shop)
+  const shopSettings = useMemo(() => loadLocalShopSettings(isAr).settings, [isAr]);
 
   const issueData = REPAIR_ISSUES.find(i => i.id === booking.issueType);
   const issueName = isAr
@@ -117,18 +100,22 @@ export default function ThermalReceiptModal({ language, booking, onClose }: Ther
           >
             {/* Header / Shop details */}
             <div className="text-center pb-2 border-b-2 border-dashed border-black">
+              <img src="/cabine-logo-mark.png" alt="CABINE" className="mx-auto mb-1 h-14 w-auto object-contain" />
               <h1 className="text-base font-black tracking-wider uppercase">
-                {isAr ? (shopSettings.shopNameAr || 'CABINE REPAIR') : (shopSettings.shopNameFr || 'CABINE REPAIR')}
+                {isAr ? (shopSettings.shopNameAr || 'CABINE') : (shopSettings.shopNameFr || 'CABINE')}
               </h1>
+              <p className="text-[10px] font-bold">{isAr ? BRAND.taglineAr : BRAND.taglineFr}</p>
               <p className="text-[10px] mt-0.5">
                 {isAr ? shopSettings.address : (shopSettings.addressFr || shopSettings.address)}
               </p>
               <p className="text-[10px] font-bold">
                 {isAr ? 'التليفون:' : 'Tél :'} {shopSettings.phone}
               </p>
-              <p className="text-[9px] text-slate-600">
-                {shopSettings.email}
-              </p>
+              {shopSettings.email && (
+                <p className="text-[9px] text-slate-600">
+                  {shopSettings.email}
+                </p>
+              )}
             </div>
 
             {/* Receipt Title & Tracking Code */}
@@ -247,7 +234,7 @@ export default function ThermalReceiptModal({ language, booking, onClose }: Ther
                   : 'Appareils non réclamés après 90j non garantis.'}
               </p>
               <p className="font-bold text-black pt-1">
-                {isAr ? 'شكراً لثقتكم بـ Cabine Repair 🇹🇳' : 'Merci de votre confiance — Cabine Repair 🇹🇳'}
+                {isAr ? 'شكراً لثقتكم بـ CABINE 🇹🇳' : 'Merci de votre confiance — CABINE 🇹🇳'}
               </p>
             </div>
           </div>

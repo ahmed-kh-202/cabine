@@ -6,24 +6,12 @@ import { Settings, Save, Clock, MessageSquare, ShieldCheck, DollarSign, Loader2 
 import { Language } from '../../types';
 import { REPAIR_ISSUES } from '../../data';
 import { usePricesStore } from '../../store/pricesStore';
+import { ShopInfo, defaultSmsTemplates, defaultWarranty, fetchShopSettings, loadLocalShopSettings, saveShopSettings } from '../../lib/shop';
 
 interface SettingsTabProps {
   language: Language;
 }
 
-const DEFAULT_SETTINGS = {
-  shopNameAr: 'Cabine Repair',
-  shopNameFr: 'Cabine Repair',
-  address: 'قابس، تونس',
-  addressFr: 'Gabès, Tunisie',
-  phone: '+216 XX XXX XXX',
-  whatsapp: '+216 XX XXX XXX',
-  email: 'contact@cabinerepair.tn',
-  openTime: '09:00',
-  closeTime: '18:00',
-  workingDays: ['mon','tue','wed','thu','fri','sat'],
-  adminPassword: 'admin',
-};
 
 const DAY_LABELS: Record<string, { ar: string; fr: string }> = {
   mon: { ar: 'الاثنين', fr: 'Lundi' },
@@ -37,7 +25,9 @@ const DAY_LABELS: Record<string, { ar: string; fr: string }> = {
 
 export default function SettingsTab({ language }: SettingsTabProps) {
   const isAr = language === 'ar';
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  // Shop info is loaded from Firestore (settings/shop) with a localStorage cache.
+  const initial = React.useMemo(() => loadLocalShopSettings(isAr), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [settings, setSettings] = useState<ShopInfo>(initial.settings);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState(false);
 
@@ -52,31 +42,35 @@ export default function SettingsTab({ language }: SettingsTabProps) {
     setPrices({ ...storedPrices });
   }, [storedPrices]);
 
-  const [warranty, setWarranty] = useState<Record<string, number>>(
-    Object.fromEntries(REPAIR_ISSUES.map(i => [i.id, i.warrantyDays || 30]))
-  );
-  const [smsTemplates, setSmsTemplates] = useState({
-    diagnosing: isAr
-      ? 'مرحباً {name}، هاتفك {brand} {model} قيد التشخيص في Cabine Repair. سنوافيك بالسعر قريباً.'
-      : 'Bonjour {name}, votre {brand} {model} est en diagnostic chez Cabine Repair. Devis bientôt.',
-    repairing: isAr
-      ? 'مرحباً {name}، بدأنا إصلاح هاتفك. شكراً لثقتك بـ Cabine Repair.'
-      : 'Bonjour {name}, la réparation de votre appareil a débuté. Merci de votre confiance.',
-    ready: isAr
-      ? 'بشرى سارة {name} 🎉 هاتفك جاهز للاستلام! التكلفة: {price} د.ت. Cabine Repair في انتظارك.'
-      : 'Bonne nouvelle {name} 🎉 Votre appareil est prêt ! Tarif : {price} TND.',
-    delivered: isAr
-      ? 'شكراً لزيارتك Cabine Repair {name}! ضمانك مفعّل. نتمنى رضاك التام.'
-      : 'Merci {name} ! Votre garantie est activée. À bientôt chez Cabine Repair.',
-  });
+  const [warranty, setWarranty] = useState<Record<string, number>>(initial.warranty || defaultWarranty());
+  const [smsTemplates, setSmsTemplates] = useState(initial.smsTemplates || defaultSmsTemplates(isAr));
+  const [settingsSyncWarning, setSettingsSyncWarning] = useState(false);
+
+  React.useEffect(() => {
+    let alive = true;
+    fetchShopSettings(isAr).then((s) => {
+      if (!alive) return;
+      setSettings(s.settings);
+      setWarranty(s.warranty);
+      setSmsTemplates(s.smsTemplates);
+    });
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = async () => {
     setSaveError(false);
     try {
       // Persist prices to Firestore
       await updatePrices(prices);
-      // Save other settings to localStorage (shop info, warranty, SMS)
-      localStorage.setItem('cabine_settings', JSON.stringify({ settings, warranty, smsTemplates }));
+      // Shop info, warranty and message templates: Firestore settings/shop
+      // (+ local cache). A Firestore failure still keeps the local copy.
+      setSettingsSyncWarning(false);
+      try {
+        await saveShopSettings({ settings, warranty, smsTemplates });
+      } catch (err) {
+        console.warn('shop settings saved locally only:', err);
+        setSettingsSyncWarning(true);
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch {
@@ -119,7 +113,7 @@ export default function SettingsTab({ language }: SettingsTabProps) {
             <div key={f.key} className="space-y-1">
               <label className="text-slate-400 font-bold">{f.label}</label>
               <input
-                value={(settings as any)[f.key]}
+                value={(settings as unknown as Record<string, string>)[f.key] ?? ''}
                 onChange={e => setSettings(s => ({ ...s, [f.key]: e.target.value }))}
                 className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-200 text-xs"
               />
@@ -195,8 +189,8 @@ export default function SettingsTab({ language }: SettingsTabProps) {
       </Section>
 
       {/* SMS Templates */}
-      <Section icon={<MessageSquare className="w-4 h-4 text-sky-400" />} title={isAr ? 'قوالب الرسائل التلقائية' : 'Modèles de messages automatiques'}>
-        <p className="text-[10px] text-slate-500 mb-3">{isAr ? 'متغيرات: {name} {brand} {model} {price}' : 'Variables disponibles : {name} {brand} {model} {price}'}</p>
+      <Section icon={<MessageSquare className="w-4 h-4 text-sky-400" />} title={isAr ? 'قوالب رسائل الحرفاء (واتساب / SMS)' : 'Modèles de messages clients (WhatsApp / SMS)'}>
+        <p className="text-[10px] text-slate-500 mb-3">{isAr ? 'متغيرات: {name} {brand} {model} {price} {id}' : 'Variables disponibles : {name} {brand} {model} {price} {id}'}</p>
         <div className="space-y-4 text-xs">
           {([
             { key: 'diagnosing', label: isAr ? 'عند التشخيص:' : 'Lors du diagnostic :' },
@@ -216,6 +210,11 @@ export default function SettingsTab({ language }: SettingsTabProps) {
 
       {/* Save Button */}
       <div className="flex justify-end gap-3 items-center">
+        {settingsSyncWarning && !saveError && (
+          <span className="text-amber-400 text-xs font-bold">
+            {isAr ? '⚠️ تسجّلت على هذا الجهاز برك (Firestore ما وصلش)' : '⚠️ Enregistré sur cet appareil uniquement (Firestore indisponible)'}
+          </span>
+        )}
         {saveError && (
           <span className="text-red-400 text-xs font-bold">
             {isAr ? '⚠️ فشل الحفظ، تحقق من الاتصال' : '⚠️ Échec de la sauvegarde'}

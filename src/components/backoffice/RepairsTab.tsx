@@ -10,10 +10,12 @@ import {
 } from 'lucide-react';
 import { Booking, Language, RepairStatus, Technician, InventoryItem } from '../../types';
 import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES } from '../../data';
-import CabineLogo from '../CabineLogo';
 import KanbanBoard from './KanbanBoard';
 import ThermalReceiptModal from './ThermalReceiptModal';
 import { useTranslation } from '../../contexts/I18nContext';
+import { loadLocalShopSettings } from '../../lib/shop';
+import { CHANNELS, renderTemplate, templateForStatus, whatsappLink, smsLink } from '../../lib/notify';
+import { generateTrackingId } from '../../store/bookingsStore';
 
 interface RepairsTabProps {
   language: Language;
@@ -59,7 +61,7 @@ export default function RepairsTab({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showWalkIn, setShowWalkIn] = useState(false);
   const [showInvoice, setShowInvoice] = useState<Booking | null>(null);
-  const [notification, setNotification] = useState<{ phone: string; text: string } | null>(null);
+  const [notification, setNotification] = useState<{ phone: string; text: string; name: string } | null>(null);
 
   // Walk-in form state
   const [walkIn, setWalkIn] = useState({
@@ -111,25 +113,18 @@ export default function RepairsTab({
     triggerNotification(updated, newStatus);
   };
 
+  // Prepare a customer message from the saved templates (Settings tab) and
+  // let the technician send it via WhatsApp or SMS from this device.
   const triggerNotification = (b: Booking, status: RepairStatus) => {
-    const msgs: Partial<Record<RepairStatus, string>> = {
-      diagnosing: isAr
-        ? `ألو ${b.customerName}، تليفونك ${b.phoneBrand} ${b.phoneModel} راهو في التشخيص عند Cabine Repair.`
-        : `Bonjour ${b.customerName}, votre ${b.phoneBrand} ${b.phoneModel} est en diagnostic chez Cabine Repair.`,
-      ready: isAr
-        ? `خبر حاب ${b.customerName} 🎉 تليفونك جهّز! السوم: ${b.actualPrice || b.estimatedPrice} د.ت.`
-        : `Bonne nouvelle ${b.customerName} 🎉 Votre appareil est prêt ! ${b.actualPrice || b.estimatedPrice} TND.`,
-      delivered: isAr
-        ? `ربي يخليك ${b.customerName}! الضمان متاعك فعّل. Cabine Repair.`
-        : `Merci ${b.customerName} ! Votre garantie est activée. Cabine Repair.`,
-    };
-    if (msgs[status]) setNotification({ phone: b.customerPhone, text: msgs[status]! });
+    const { smsTemplates } = loadLocalShopSettings(isAr);
+    const tpl = templateForStatus(smsTemplates, status) ?? smsTemplates.diagnosing;
+    setNotification({ phone: b.customerPhone, name: b.customerName, text: renderTemplate(tpl, b) });
   };
 
   const handleAddWalkIn = (e: React.FormEvent) => {
     e.preventDefault();
     if (!walkIn.name.trim() || !walkIn.phone.trim()) return;
-    const id = `FIX-TN-${Math.floor(10000 + Math.random() * 90000)}`;
+    const id = generateTrackingId();
     const now = new Date().toISOString();
     const newBooking: Booking = {
       id, customerName: walkIn.name.trim(),
@@ -479,7 +474,7 @@ export default function RepairsTab({
                 <button onClick={() => triggerNotification(selectedBooking, selectedBooking.status)}
                   className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2 px-3 rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 border border-slate-700">
                   <MessageSquare className="w-3.5 h-3.5 text-yellow-400" />
-                  {isAr ? 'محاكاة SMS' : 'Simuler SMS'}
+                  {isAr ? 'رسالة للحريف (واتساب / SMS)' : 'Message client (WhatsApp / SMS)'}
                 </button>
                 <button onClick={() => { if (confirm(isAr ? 'حذف نهائي؟' : 'Supprimer définitivement ?')) { onDeleteBooking(selectedBooking.id); setSelectedId(null); } }}
                   className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold py-2 px-3 rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 border border-red-500/20">
@@ -584,7 +579,7 @@ export default function RepairsTab({
         )}
       </AnimatePresence>
 
-      {/* SMS Notification Sim */}
+      {/* Customer message: WhatsApp click-to-chat or SMS from this device */}
       <AnimatePresence>
         {notification && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
@@ -593,22 +588,44 @@ export default function RepairsTab({
               className="bg-slate-950 rounded-3xl overflow-hidden max-w-sm w-full border border-slate-800 shadow-2xl"
             >
               <div className="bg-slate-900 p-4 border-b border-slate-800 text-center relative">
-                <div className="w-16 h-3 bg-black rounded-full mx-auto mb-2" />
-                <span className="text-[10px] text-slate-400 font-mono">📱 {isAr ? 'محاكاة إشعار SMS' : 'SIMULATION SMS'}</span>
+                <span className="text-xs text-slate-200 font-bold">💬 {isAr ? 'إرسال رسالة للحريف' : 'Envoyer un message au client'}</span>
                 <button onClick={() => setNotification(null)} className="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">✕</button>
               </div>
-              <div className="p-6 space-y-4">
-                <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800">
-                  <div className="flex justify-between text-[10px] text-slate-500 mb-2">
-                    <span className="text-blue-400 font-bold">💬 CABINE_REPAIR</span>
-                    <span>{isAr ? 'الآن' : 'Maintenant'}</span>
-                  </div>
-                  <p className="text-xs text-white leading-relaxed" dir="rtl">{notification.text}</p>
-                </div>
-                <p className="text-[10px] text-slate-500 text-center">{isAr ? 'يُرسل تلقائياً إلى:' : 'Envoi automatique vers :'} {notification.phone}</p>
+              <div className="p-5 space-y-3">
+                <p className="text-[11px] text-slate-400">
+                  {isAr ? 'إلى:' : 'À :'} <span className="font-bold text-slate-200">{notification.name}</span>{' '}
+                  <span className="font-mono text-slate-300" dir="ltr">{notification.phone}</span>
+                </p>
+                <textarea
+                  rows={5}
+                  value={notification.text}
+                  onChange={e => setNotification(n => (n ? { ...n, text: e.target.value } : n))}
+                  dir={isAr ? 'rtl' : 'ltr'}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-2xl px-3 py-2 text-xs text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <p className="text-[10px] text-slate-500 leading-relaxed">
+                  {isAr
+                    ? 'يتحل واتساب ولا تطبيق الـSMS بالرسالة جاهزة — اضغط «إرسال» غادي.'
+                    : "WhatsApp ou l'app SMS s'ouvre avec le message pré-rempli — appuyez sur « Envoyer »."}
+                </p>
               </div>
-              <div className="p-4 bg-slate-900 border-t border-slate-800">
-                <button onClick={() => setNotification(null)} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 rounded-xl cursor-pointer transition">
+              <div className="p-4 bg-slate-900 border-t border-slate-800 grid grid-cols-2 gap-2">
+                {CHANNELS.map(ch => (
+                  <a
+                    key={ch.id}
+                    href={ch.id === 'whatsapp' ? whatsappLink(notification.phone, notification.text)
+                      : ch.id === 'sms' ? smsLink(notification.phone, notification.text) : undefined}
+                    target={ch.id === 'whatsapp' ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    onClick={ch.kind === 'auto' ? (e) => { e.preventDefault(); ch.send(notification.phone, notification.text).then(() => setNotification(null)); } : undefined}
+                    className={`text-center font-bold text-xs py-2.5 rounded-xl cursor-pointer transition ${
+                      ch.id === 'whatsapp' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                  >
+                    {isAr ? ch.labelAr : ch.labelFr}
+                  </a>
+                ))}
+                <button onClick={() => setNotification(null)} className="col-span-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs py-2 rounded-xl cursor-pointer transition">
                   {isAr ? 'إغلاق' : 'Fermer'}
                 </button>
               </div>
