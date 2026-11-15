@@ -5,6 +5,7 @@
  * full slots are disabled so the admin cannot double-book.
  */
 import React, { useMemo, useState } from 'react';
+import { generateTrackingId } from '../../store/bookingsStore';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar, Plus, ChevronLeft, ChevronRight, X, Clock,
@@ -92,7 +93,7 @@ export default function CalendarTab({ language, bookings, technicians, onAddBook
       return;
     }
     const now = new Date().toISOString();
-    const id = `RDV-${Date.now().toString().slice(-6)}`;
+    const id = generateTrackingId();
     const booking: Booking = {
       id,
       customerName: form.customerName.trim(),

@@ -1,23 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { firebaseConfig, FIRESTORE_DB_ID } from './src/firebaseConfig';
+import { requireSeedCredentials } from './seedEnv';
 import { getFirestore, doc, setDoc } from 'firebase/firestore';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyANMFx21sdIRMJ5ow9cTzpggdbjY7iVQvM",
-  authDomain: "firehermse-app.firebaseapp.com",
-  projectId: "firehermse-app",
-  storageBucket: "firehermse-app.appspot.com",
-  messagingSenderId: "841008617310",
-  appId: "1:841008617310:web:2939b78fff5b01c33321cf"
-};
+// Public web config + DB id are shared with the app (src/firebaseConfig.ts).
 
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app, "ai-studio-repairtntunisian-13e7a5f5-2b91-4801-a37c-7efa8a2cf5f6");
+const db = getFirestore(app, FIRESTORE_DB_ID);
 const auth = getAuth(app);
 
 async function seedData() {
   console.log('Authenticating as admin...');
-  const userCred = await signInWithEmailAndPassword(auth, 'ahmedkhadher202@gmail.com', '123456');
+  const { email, password } = requireSeedCredentials();
+  const userCred = await signInWithEmailAndPassword(auth, email, password);
   console.log('Authenticated successfully as:', userCred.user.email);
 
   const now = new Date().toISOString();
@@ -36,7 +32,7 @@ async function seedData() {
     console.log('Admin doc notice:', err?.message || err);
   }
 
-  // 1. Seed Bookings (public write allowed)
+  // 1. Seed Bookings (written as admin)
   const bookings = [
     {
       id: 'TN-84920',
@@ -131,7 +127,7 @@ async function seedData() {
       name: 'محمد علي',
       nameFr: 'Mohamed Ali',
       phone: '+216 98 123 456',
-      email: 'm.ali@cabine-repair.tn',
+      email: 'm.ali@example.com',
       specialty: ['screen', 'battery', 'charging'],
       status: 'active',
       hireDate: '2024-01-15',
@@ -143,7 +139,7 @@ async function seedData() {
       name: 'يوسف القابسي',
       nameFr: 'Youssef Gabsi',
       phone: '+216 22 987 654',
-      email: 'youssef@cabine-repair.tn',
+      email: 'youssef@example.com',
       specialty: ['camera', 'sound', 'screen'],
       status: 'active',
       hireDate: '2024-03-01',
@@ -155,7 +151,7 @@ async function seedData() {
       name: 'أمين التونسي',
       nameFr: 'Amine Tounsi',
       phone: '+216 55 444 333',
-      email: 'amine@cabine-repair.tn',
+      email: 'amine@example.com',
       specialty: ['motherboard', 'charging', 'battery'],
       status: 'active',
       hireDate: '2024-05-10',

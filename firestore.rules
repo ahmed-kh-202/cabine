@@ -27,20 +27,96 @@ service cloud.firestore {
       allow create, update, delete: if false;  // server-only via Admin SDK
     }
 
+    function isStaff() {
+      return isAdmin() || isTechnician();
+    }
+
+    // ── Public booking validation ────────────────────────────────────────────
+    // Anonymous visitors may only create a brand-new, pending booking with
+    // exactly the fields the public wizard sends. Prices, payments,
+    // technician assignment etc. can only be set by staff.
+    function isValidTrackingId(id) {
+      return id is string && id.matches('^FIX-TN-[A-Z0-9]{5,12}$');
+    }
+
+    function isValidPublicBooking(bookingId) {
+      let d = request.resource.data;
+      return isValidTrackingId(bookingId)
+        && d.keys().hasOnly(['id', 'customerName', 'customerPhone', 'governorate', 'city',
+                             'phoneBrand', 'phoneModel', 'issueType', 'description',
+                             'preferredDate', 'preferredTimeSlot', 'estimatedPrice',
+                             'status', 'createdAt', 'statusLogs'])
+        && d.keys().hasAll(['id', 'customerName', 'customerPhone', 'governorate', 'city',
+                            'phoneBrand', 'phoneModel', 'issueType', 'preferredDate',
+                            'preferredTimeSlot', 'estimatedPrice', 'status', 'createdAt',
+                            'statusLogs'])
+        && d.id == bookingId
+        && d.status == 'pending'
+        && d.customerName is string && d.customerName.size() >= 2 && d.customerName.size() <= 80
+        && d.customerPhone is string && d.customerPhone.matches('^\\+216[0-9 ]{8,12}$')
+        && d.governorate is string && d.governorate.size() <= 40
+        && d.city is string && d.city.size() >= 1 && d.city.size() <= 80
+        && d.phoneBrand is string && d.phoneBrand.size() <= 40
+        && d.phoneModel is string && d.phoneModel.size() <= 80
+        && d.issueType is string && d.issueType.size() <= 40
+        && (!('description' in d) || (d.description is string && d.description.size() <= 1000))
+        && d.preferredDate is string && d.preferredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.preferredTimeSlot is string && d.preferredTimeSlot.size() <= 20
+        && d.estimatedPrice is number && d.estimatedPrice >= 0 && d.estimatedPrice <= 5000
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.statusLogs is list && d.statusLogs.size() == 1;
+    }
+
+    // Full bookings contain customer names and phone numbers: staff only.
     match /bookings/{bookingId} {
-      allow create: if true;         // public booking wizard
-      allow read:   if true;
+      allow create: if isStaff() || isValidPublicBooking(bookingId);
+      allow get, list: if isStaff();
       allow update: if isAdmin() || (isTechnician() && resource.data.technicianId == request.auth.uid);
       allow delete: if isAdmin();
+    }
+
+    // Slot occupancy for the booking wizard: date + time ONLY (no personal
+    // data), so it can be publicly readable. Public creation must happen in
+    // the same batch as a booking with the same id.
+    match /bookedSlots/{bookingId} {
+      allow get, list: if true;
+      allow create: if isStaff()
+        || (isValidTrackingId(bookingId)
+            && request.resource.data.keys().hasOnly(['date', 'slot', 'createdAt'])
+            && request.resource.data.date is string
+            && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && request.resource.data.slot is string && request.resource.data.slot.size() <= 20
+            && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40
+            && existsAfter(/databases/$(database)/documents/bookings/$(bookingId))
+            && getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.preferredDate == request.resource.data.date
+            && getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.preferredTimeSlot == request.resource.data.slot);
+      allow update, delete: if isStaff();
+    }
+
+    // Public order tracking by code: status / device / price / timeline only,
+    // no name, phone or address. `get` by exact code only — listing is denied.
+    match /bookingStatus/{bookingId} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow create: if isStaff()
+        || (isValidTrackingId(bookingId)
+            && request.resource.data.keys().hasOnly(['id', 'status', 'phoneBrand', 'phoneModel',
+                 'issueType', 'estimatedPrice', 'preferredDate', 'preferredTimeSlot',
+                 'statusLogs', 'updatedAt'])
+            && request.resource.data.id == bookingId
+            && request.resource.data.status == 'pending'
+            && request.resource.data.statusLogs is list && request.resource.data.statusLogs.size() == 1
+            && existsAfter(/databases/$(database)/documents/bookings/$(bookingId)));
+      allow update, delete: if isStaff();
     }
 
     match /inventory/{itemId} {
       allow read, write: if isAdmin();
     }
 
-    // Repair pricing presets (settings/prices). Public read because the
-    // booking wizard shows estimated prices before login and pricesStore.init()
-    // loads them on app start; only admins may change them.
+    // settings/prices (repair price presets) and settings/shop (shop name,
+    // phone, WhatsApp, address, message templates) — public info, public read
+    // because the site shows it before login; only admins may change it.
     match /settings/{settingId} {
       allow read: if true;
       allow write: if isAdmin();
