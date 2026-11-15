@@ -41,11 +41,18 @@ import { Booking, Language, RepairStatus } from '../types';
 import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES, FAQ_ITEMS, TESTIMONIALS } from '../data';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePricesStore } from '../store/pricesStore';
+import { useBookingsStore, generateTrackingId, PublicTracking } from '../store/bookingsStore';
+import CabineLogo from './CabineLogo';
+import { BRAND, SHOP_PHONE, SHOP_TEL_HREF, SHOP_WHATSAPP_HREF } from '../lib/shop';
+
+/** What the tracking card can show: public tracking data, plus personal
+ *  fields only when the visitor just created the booking on this device. */
+type TrackedView = PublicTracking &
+  Partial<Pick<Booking, 'customerName' | 'description' | 'governorate' | 'city' | 'notes'>>;
 
 interface FrontOfficeProps {
   language: Language;
-  onBookingCreated: (booking: Booking) => void;
-  bookings: Booking[];
+  onBookingCreated: (booking: Booking) => Promise<void>;
   onNavigateToAdmin: () => void;
 }
 
@@ -89,7 +96,10 @@ const getSmartDefaultDate = () => {
   return `${year}-${month}-${day}`;
 };
 
-export default function FrontOffice({ language, onBookingCreated, bookings, onNavigateToAdmin }: FrontOfficeProps) {
+export default function FrontOffice({ language, onBookingCreated, onNavigateToAdmin }: FrontOfficeProps) {
+  const { slots: bookedSlots, trackBooking } = useBookingsStore();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const { theme, toggleTheme } = useTheme();
   const { getPriceForIssue } = usePricesStore();
   // Wizard booking state
@@ -150,7 +160,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
   // Tracking state
   const [trackCode, setTrackCode] = useState<string>('');
-  const [trackedBooking, setTrackedBooking] = useState<Booking | null>(null);
+  const [trackedBooking, setTrackedBooking] = useState<TrackedView | null>(null);
   const [trackError, setTrackError] = useState<string>('');
 
   // Created booking receipt state
@@ -174,9 +184,8 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
   // Check how many bookings are scheduled for a specific date and slot
   const getSlotAvailability = (dateStr: string, slotId: string) => {
     const maxCapacity = 2; // Number of technicians/workers
-    const count = bookings.filter(
-      b => b.preferredDate === dateStr && b.preferredTimeSlot === slotId && b.status !== 'cancelled'
-    ).length;
+    // bookedSlots only contains { date, slot } — no customer data is public.
+    const count = bookedSlots.filter(b => b.date === dateStr && b.slot === slotId).length;
     
     return {
       count,
@@ -208,8 +217,8 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
   };
 
   // Handle booking submission
-  const handleSubmitBooking = () => {
-    if (!isStepValid()) return;
+  const handleSubmitBooking = async () => {
+    if (!isStepValid() || submitting) return;
 
     const brandName = selectedBrand;
     const modelName = selectedBrand === 'Other' ? 'Custom Device' : (selectedModel === 'Other' ? customModel : selectedModel);
@@ -227,9 +236,8 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
     }
     const finalEstPrice = Math.round(baseEstPrice * premiumFactor);
 
-    // Generate Tunisian tracking ID
-    const randomDigits = Math.floor(10000 + Math.random() * 90000);
-    const trackingId = `FIX-TN-${randomDigits}`;
+    // Hard-to-guess tracking code (public tracking is looked up by this code)
+    const trackingId = generateTrackingId();
 
     const newBooking: Booking = {
       id: trackingId,
@@ -255,17 +263,35 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
       ]
     };
 
-    onBookingCreated(newBooking);
-    setCreatedBooking(newBooking);
-    setStep(4);
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      await onBookingCreated(newBooking);
+      setCreatedBooking(newBooking);
+      setStep(4);
+    } catch {
+      setSubmitError(
+        language === 'ar'
+          ? `ما نجمناش نسجّلو الحجز. تثبّت من الإنترنت وعاود، ولا كلّمنا على ${SHOP_PHONE.local}.`
+          : `La réservation n'a pas pu être enregistrée. Vérifiez votre connexion ou appelez le ${SHOP_PHONE.display}.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Handle Tracking Search
-  const handleTrackSearch = (e: React.FormEvent) => {
+  const handleTrackSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!trackCode.trim()) return;
 
-    const found = bookings.find(b => b.id.toUpperCase() === trackCode.trim().toUpperCase());
+    const code = trackCode.trim().toUpperCase();
+    // A booking made on this device can show its own details; anything else
+    // comes from the public, non-personal tracking record.
+    const found: TrackedView | null =
+      createdBooking && createdBooking.id === code
+        ? { ...createdBooking, updatedAt: createdBooking.createdAt }
+        : await trackBooking(code);
     if (found) {
       setTrackedBooking(found);
       setTrackError('');
@@ -278,8 +304,8 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
       setTrackedBooking(null);
       setTrackError(
         language === 'ar' 
-          ? 'نسامح، ما لقيناش طلب بهالكود. تثبّت من الكود وعوّدها (مثال: FIX-TN-38910).'
-          : 'Désolé, aucun dossier trouvé avec ce code. Veuillez vérifier (ex: FIX-TN-38910).'
+          ? 'نسامح، ما لقيناش طلب بهالكود. تثبّت من الكود وعوّدها (مثال: FIX-TN-7KQ2M9XA).'
+          : 'Désolé, aucun dossier trouvé avec ce code. Veuillez vérifier (ex: FIX-TN-7KQ2M9XA).'
       );
     }
   };
@@ -356,30 +382,36 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
   return (
     <div className={`min-h-screen front-office ${theme === 'light' ? 'theme-light bg-slate-50 text-slate-900' : 'theme-dark bg-slate-950 text-slate-100'}`} data-theme={theme} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      {/* Promo Banner / Tunisian Flag Theme Accent */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-red-700 via-red-600 to-red-700 text-white py-2.5 px-4 text-center text-xs font-bold tracking-wide flex items-center justify-center gap-2">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.15),transparent_60%)]" />
-        <span className="relative inline-flex h-2 w-2 shrink-0 animate-pulse rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.9)]" />
-        <Sparkles className="relative h-3.5 w-3.5 shrink-0 text-yellow-200" />
-        <span className="relative">
-          {language === 'ar'
-            ? 'شاشة مكسّرة؟ نصّلحها في 60 دقيقة — وإلاّ ما تدفعش مليم. بقاو 2 بلايص بس اليوم.'
-            : 'Écran cassé ? Réparé en 60 minutes — ou c\'est gratuit. Plus que 2 créneaux aujourd\'hui.'}
+      {/* Brand ribbon — tagline + 24/7 + phone (from the CABINE storefront) */}
+      <div className="brand-ribbon relative overflow-hidden py-2 px-4 text-center text-xs font-bold tracking-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-1.5">
+          <Wrench className="h-3.5 w-3.5 shrink-0" />
+          {language === 'ar' ? BRAND.taglineAr : BRAND.taglineFr}
         </span>
+        <span aria-hidden className="opacity-50">•</span>
+        <span className="inline-flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5 shrink-0" />
+          {language === 'ar' ? BRAND.alwaysOpenAr : BRAND.alwaysOpenFr}
+        </span>
+        <span aria-hidden className="opacity-50">•</span>
+        <a href={SHOP_TEL_HREF} className="inline-flex items-center gap-1.5 underline-offset-2 hover:underline" dir="ltr">
+          <Phone className="h-3.5 w-3.5 shrink-0" />
+          {SHOP_PHONE.local}
+        </a>
       </div>
 
       {/* Hero Header */}
-      <header className="relative overflow-hidden mesh-bg bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 text-white pb-32 pt-6">
+      <header className="hero-surface relative overflow-hidden mesh-bg pb-32 pt-6">
         {/* Ambient grid */}
         <div aria-hidden className="pointer-events-none absolute inset-0 grid-overlay opacity-60" />
 
         {/* Transparent Brand Navbar */}
-        <div className="relative border-b border-white/5 backdrop-blur-xl bg-slate-950/40 mb-8 sticky top-0 z-40">
+        <div className="site-navbar relative border-b border-white/5 backdrop-blur-xl bg-slate-950/40 mb-8 sticky top-0 z-40">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/60 to-transparent" />
           <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
             <a href="#" className="group flex items-center gap-2.5">
               <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_4px_18px_-6px_rgba(0,130,230,0.7)] ring-1 ring-blue-500/20 transition group-hover:scale-105">
-                <img src="/cabine-logo.png" alt="CABINE" className="h-full w-full object-cover" style={{ objectPosition: 'center 22%' }} />
+                <img src="/cabine-icon.png" alt="CABINE" className="h-full w-full object-contain p-0.5" />
               </div>
               <div className="hidden flex-col sm:flex">
                 <span className="text-sm font-black tracking-[0.2em] text-white">CABINE</span>
@@ -391,14 +423,14 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
             <div className="hidden items-center gap-2 sm:flex">
               <a
-                href="tel:+21655123456"
+                href={SHOP_TEL_HREF}
                 className="flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.03] px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-white"
               >
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
                   <Phone className="relative h-4 w-4 text-blue-400" />
                 </span>
-                <span>{language === 'ar' ? 'كلم كابين: 55 123 456' : 'Tél Cabine: +216 55 123 456'}</span>
+                <span>{language === 'ar' ? 'كلّم CABINE:' : 'Tél CABINE :'} <bdi dir="ltr">{language === 'ar' ? SHOP_PHONE.local : SHOP_PHONE.display}</bdi></span>
               </a>
 
               <button
@@ -440,12 +472,12 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               >
                 <div className="px-4 py-4 space-y-3">
                   <a
-                    href="tel:+21655123456"
+                    href={SHOP_TEL_HREF}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-sm font-bold"
                   >
                     <Phone className="w-4 h-4 text-blue-400 shrink-0" />
-                    <span>+216 55 123 456</span>
+                    <span dir="ltr">{SHOP_PHONE.display}</span>
                   </a>
 
                   <button
@@ -483,91 +515,62 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
         {/* Background design elements */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-red-600/5 rounded-full blur-2xl pointer-events-none"></div>
+        
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Centered CABINE logo + brand promise */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="hero-brand mx-auto mb-12 flex max-w-3xl flex-col items-center text-center"
+          >
+            <CabineLogo variant="full" glow className="mb-6 sm:mb-7" imgClassName="h-32 sm:h-44" />
+
+            <h1 className="brand-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight">
+              {language === 'ar' ? BRAND.taglineAr : BRAND.taglineFr}
+            </h1>
+            <p className="mt-3 inline-flex items-center gap-2 text-sm sm:text-base font-semibold text-brand-blue">
+              <Clock className="h-4 w-4" />
+              {language === 'ar' ? BRAND.alwaysOpenAr : BRAND.alwaysOpenFr}
+            </p>
+
+            {/* Services from the storefront sign */}
+            <ul className="mt-7 grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
+              {BRAND.services.map((svc) => (
+                <li key={svc.id} className="service-tile">
+                  <span className="service-tile-icon">
+                    {svc.id === 'battery' ? <Battery className="h-5 w-5" />
+                      : svc.id === 'charging' ? <Zap className="h-5 w-5" />
+                      : svc.id === 'software' ? <Cpu className="h-5 w-5" />
+                      : <Smartphone className="h-5 w-5" />}
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold leading-snug">{language === 'ar' ? svc.ar : svc.fr}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Primary actions */}
+            <div className="mt-7 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row">
+              <a href="#booking-section" className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-sm">
+                <Calendar className="h-4 w-4" />
+                {language === 'ar' ? 'احجز موعد تصليح' : 'Prendre rendez-vous'}
+              </a>
+              <a href={SHOP_TEL_HREF} className="btn-outline-brand inline-flex items-center justify-center gap-2 px-6 py-3 text-sm" dir="ltr">
+                <Phone className="h-4 w-4" />
+                {SHOP_PHONE.display}
+              </a>
+              <a href={SHOP_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="btn-outline-brand inline-flex items-center justify-center gap-2 px-6 py-3 text-sm">
+                <ExternalLink className="h-4 w-4" />
+                WhatsApp
+              </a>
+            </div>
+          </motion.div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             {/* Hero text */}
             <div className="lg:col-span-7 space-y-6">
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="inline-flex items-center gap-2 px-3 py-1 bg-blue-500/10 rounded-full border border-blue-500/20 text-blue-400 text-xs font-semibold"
-              >
-                <Wrench className="w-3.5 h-3.5 text-blue-400" />
-                <span>
-                  {language === 'ar' ? '85% من التليفونات تمشي في نفس الزيارة' : '85% des téléphones repartent en 60 minutes'}
-                </span>
-              </motion.div>
-
-              <motion.h1 
-                initial={{ opacity: 0, y: 25 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-white"
-              >
-                {language === 'ar' ? (
-                  <>
-                    تليفونك يرجع كي طالع من الكاتالوج. <span className="text-brand-gradient">في 60 دقيقة.</span> مضمون 6 شهور. وإلاّ ننرجعلك مصاريك.
-                  </>
-                ) : (
-                  <>
-                    Votre téléphone revient comme neuf. <span className="text-brand-gradient">En 60 minutes.</span> Garanti 6 mois. Ou remboursé.
-                  </>
-                )}
-              </motion.h1>
-
-              <motion.p 
-                initial={{ opacity: 0, y: 25 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed"
-              >
-                {language === 'ar'
-                  ? 'احجز في 60 ثانية. تعرف السوم قبل ما تخرج من دارك. تتبّع كل دقيقة. بلا ما تعيّط لحد. بلا لفاف.'
-                  : 'Réservez en 60 secondes. Connaissez le prix avant de sortir de chez vous. Suivez chaque minute. Zéro appel. Zéro surprise.'}
-              </motion.p>
-
-              {/* Badges */}
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.3 }}
-                className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4"
-              >
-                <div className="glass-card card-hover flex items-center gap-3 rounded-2xl p-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/20">
-                    <ShieldCheck className="h-6 w-6 text-emerald-400" />
-                  </span>
-                  <div>
-                    <h3 className="text-xs font-bold text-white">{language === 'ar' ? 'مضمون 6 شهور. مكتوب.' : 'Garantie 6 mois. Écrite.'}</h3>
-                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'على كل شاشة. بلا إلاّ ولا لكن.' : 'Sur chaque écran. Sans exception.'}</p>
-                  </div>
-                </div>
-
-                <div className="glass-card card-hover flex items-center gap-3 rounded-2xl p-3.5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 ring-1 ring-inset ring-blue-400/20">
-                    <Clock className="h-6 w-6 text-blue-400" />
-                  </span>
-                  <div>
-                    <h3 className="text-xs font-bold text-white">{language === 'ar' ? '60 دقيقة. وبس.' : '60 minutes. Point.'}</h3>
-                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'أغلب التليفونات تمشي في نفس النهار.' : 'La plupart repartent le jour même.'}</p>
-                  </div>
-                </div>
-
-                <div className="glass-card card-hover col-span-2 flex items-center gap-3 rounded-2xl p-3.5 sm:col-span-1">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/15 ring-1 ring-inset ring-red-400/20">
-                    <MapPin className="h-6 w-6 text-red-400" />
-                  </span>
-                  <div>
-                    <h3 className="text-xs font-bold text-white">{language === 'ar' ? 'قابس وبس. حالا.' : 'Gabès seulement. Pour l\'instant.'}</h3>
-                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'قبل ما نوسّعو ونعلو الأسعار.' : 'Avant qu\'on s\'agrandisse et qu\'on augmente.'}</p>
-                  </div>
-                </div>
-              </motion.div>
-
               {/* Live counter & Admin Link */}
               <div className="flex flex-wrap items-center gap-2 pt-4 text-xs">
                 <div className="chip chip-emerald">
@@ -576,7 +579,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   </span>
                   <span className="normal-case tracking-normal">
-                    {language === 'ar' ? `${bookings.length + 84} تليفون تصلّح في قابس هذا الشهر` : `${bookings.length + 84} smartphones réparés à Gabès ce mois`}
+                    {language === 'ar' ? BRAND.alwaysOpenAr : BRAND.alwaysOpenFr}
                   </span>
                 </div>
                 <button
@@ -686,7 +689,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   <form onSubmit={handleTrackSearch} className="flex flex-col gap-2 sm:flex-row">
                     <input
                       type="text"
-                      placeholder="FIX-TN-XXXXX"
+                      placeholder="FIX-TN-XXXXXXXX"
                       value={trackCode}
                       onChange={(e) => setTrackCode(e.target.value)}
                       className="input-field flex-1 text-center font-mono font-bold tracking-widest uppercase"
@@ -703,8 +706,8 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
                   <p className="mt-2 text-[10px] text-slate-500">
                     {language === 'ar'
-                      ? 'جرّب مثلاً: FIX-TN-38910 أو FIX-TN-11293'
-                      : 'Exemples : FIX-TN-38910 ou FIX-TN-11293'}
+                      ? 'الكود يجيك كي تكمّل الحجز، مثال: FIX-TN-7KQ2M9XA'
+                      : 'Le code vous est donné à la fin de la réservation, ex : FIX-TN-7KQ2M9XA'}
                   </p>
 
                   {trackError && (
@@ -740,7 +743,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         
         {/* Step-by-Step Booking Form Wizard */}
         <section id="booking-section" className="glass-card rounded-3xl shadow-xl overflow-hidden mb-16">
-          <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-6 sm:p-8 border-b border-slate-800">
+          <div className="on-dark brand-panel bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-6 sm:p-8 border-b border-slate-800">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-extrabold flex items-center gap-2">
@@ -1331,7 +1334,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     
                     <button
                       type="button"
-                      disabled={!isStepValid()}
+                      disabled={!isStepValid() || submitting}
                       onClick={handleSubmitBooking}
                       className={`px-8 py-3.5 rounded-xl font-bold cursor-pointer transition flex items-center gap-2 shadow-lg ${
                         isStepValid()
@@ -1340,9 +1343,12 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       }`}
                     >
                       <CheckCircle className="w-5 h-5" />
-                      <span>{language === 'ar' ? 'ثبّت الحجز وابعث الميعاد' : 'Confirmer la réservation'}</span>
+                      <span>{submitting ? (language === 'ar' ? 'جاري التسجيل...' : 'Enregistrement...') : (language === 'ar' ? 'ثبّت الحجز وابعث الميعاد' : 'Confirmer la réservation')}</span>
                     </button>
                   </div>
+                  {submitError && (
+                    <p role="alert" className="text-center text-xs font-bold text-red-500">{submitError}</p>
+                  )}
                 </motion.div>
               )}
 
@@ -1418,9 +1424,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       type="button"
                       onClick={() => {
                         setTrackCode(createdBooking.id);
-                        const found = bookings.find(b => b.id === createdBooking.id);
-                        if (found) setTrackedBooking(found);
-                        else setTrackedBooking(createdBooking);
+                        setTrackedBooking({ ...createdBooking, updatedAt: createdBooking.createdAt });
                         
                         // Scroll to tracking result
                         setTimeout(() => {
@@ -1585,10 +1589,12 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   </h4>
 
                   <div className="space-y-3 text-xs text-slate-300">
+                    {trackedBooking.customerName && (
                     <div>
                       <span className="text-slate-400 block">{language === 'ar' ? 'الإسم واللّقب:' : 'Nom du client :'}</span>
                       <span className="font-bold text-sm text-white">{trackedBooking.customerName}</span>
                     </div>
+                    )}
 
                     <div>
                       <span className="text-slate-400 block">{language === 'ar' ? 'نوع التليفون:' : 'Appareil :'}</span>
@@ -1613,12 +1619,16 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       </div>
                     )}
 
+                    {trackedBooking.governorate && (
                     <div>
                       <span className="text-slate-400 block">{language === 'ar' ? 'وين ساكن:' : 'Localisation :'}</span>
                       <span className="font-bold text-sm text-white">
-                        {TUNISIAN_GOVERNORATES.find(g => g.id === trackedBooking.governorate)?.nameAr || trackedBooking.governorate} - {trackedBooking.city}
+                        {(language === 'ar'
+                          ? TUNISIAN_GOVERNORATES.find(g => g.id === trackedBooking.governorate)?.nameAr
+                          : TUNISIAN_GOVERNORATES.find(g => g.id === trackedBooking.governorate)?.nameFr) || trackedBooking.governorate} - {trackedBooking.city}
                       </span>
                     </div>
+                    )}
 
                     <div className="pt-2 border-t border-slate-800 flex justify-between items-center">
                       <span className="text-slate-400 block">{language === 'ar' ? 'السوم النهائي:' : 'Tarif Final :'}</span>
@@ -1727,7 +1737,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         </section>
 
         {/* Pricing Table Reference Slider / Showcase */}
-        <section className="mb-16 bg-gradient-to-tr from-slate-900 to-blue-900 text-white rounded-3xl p-8 shadow-xl">
+        <section className="on-dark brand-panel mb-16 bg-gradient-to-tr from-slate-900 to-blue-900 text-white rounded-3xl p-8 shadow-xl">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 space-y-4">
               <h3 className="text-2xl sm:text-3xl font-extrabold">
@@ -1843,7 +1853,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         </section>
 
         {/* Home Collection Steps Block */}
-        <section className="bg-blue-600 text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
+        <section className="on-dark brand-blue-panel bg-blue-600 text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 left-0 w-24 h-24 bg-white/5 rounded-full blur-xl"></div>
           <div className="absolute bottom-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-xl"></div>
 
@@ -1886,21 +1896,11 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
             <div className="space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white shadow-[0_4px_14px_-4px_rgba(0,130,230,0.6)] ring-1 ring-blue-500/20">
-                  <img src="/cabine-logo.png" alt="CABINE" className="h-full w-full object-cover" style={{ objectPosition: 'center 22%' }} loading="lazy" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-black tracking-[0.2em] text-white">CABINE</span>
-                  <span className="text-[9px] font-semibold uppercase tracking-widest text-blue-300/80">
-                    {language === 'ar' ? 'تصليح التليفونات · قابس' : 'Réparation · Gabès'}
-                  </span>
-                </div>
-              </div>
+              <CabineLogo variant="full" height={72} />
               <p className="text-xs text-slate-400 leading-relaxed">
                 {language === 'ar'
-                  ? 'كابين ريبير — الورشة الوحيدة في قابس اللي تعطيك ضمان مكتوب، سوم ثابت، وتتبع مباشر. بلا لفاف. بلا مفاجآت.'
-                  : 'Cabine Repair — le seul atelier à Gabès qui vous donne une garantie écrite, un prix fixe et un suivi en temps réel. Sans détour. Sans surprise.'}
+                  ? `CABINE — ${BRAND.taglineAr}. ${BRAND.services.map(x => x.ar).join(' · ')}. ${BRAND.alwaysOpenAr}.`
+                  : `CABINE — ${BRAND.taglineFr}. ${BRAND.services.map(x => x.fr).join(' · ')}. ${BRAND.alwaysOpenFr}.`}
               </p>
             </div>
 
@@ -1921,19 +1921,24 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               <ul className="space-y-2 text-xs">
                 <li className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-blue-400 shrink-0" />
-                  <a href="tel:+21655123456" className="font-mono hover:text-white transition">+216 55 123 456</a>
+                  <a href={SHOP_TEL_HREF} className="font-mono hover:text-white transition" dir="ltr">{SHOP_PHONE.display}</a>
                 </li>
                 <li className="flex items-start gap-2">
                   <MapPin className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                  <span>{language === 'ar' ? 'شارع الحبيب بورقiba، قابس المدينة' : 'Avenue Habib Bourguiba, Gabès Ville'}</span>
+                  <span>{language === 'ar' ? 'شارع الحبيب بورقيبة، قابس المدينة' : 'Avenue Habib Bourguiba, Gabès Ville'}</span>
                 </li>
-                <li>✉️ contact@cabine-repair.tn</li>
+                <li className="flex items-center gap-2">
+                  <ExternalLink className="w-4 h-4 text-blue-400 shrink-0" />
+                  <a href={SHOP_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer" className="hover:text-white transition">
+                    WhatsApp · <span dir="ltr" className="font-mono">{SHOP_PHONE.display}</span>
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
 
           <div className="border-t border-slate-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <p>© {new Date().getFullYear()} Cabine Repair. {language === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}</p>
+            <p>© {new Date().getFullYear()} CABINE. {language === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}</p>
             <div className="flex gap-4">
               <button onClick={onNavigateToAdmin} className="text-slate-400 hover:text-white cursor-pointer transition">
                 {language === 'ar' ? 'لوحة التحكم (الإدارة)' : 'Administration'}

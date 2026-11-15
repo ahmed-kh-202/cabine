@@ -12,16 +12,16 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const stored = localStorage.getItem('cabine_theme') as Theme | null;
+    // v2: the logo-inspired light look is the default for everyone; visitors
+    // can still switch to dark mode with the toggle.
+    const stored = localStorage.getItem('cabine_theme_v2') as Theme | null;
     if (stored === 'dark' || stored === 'light') return stored;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      return 'light';
-    }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
-    localStorage.setItem('cabine_theme', theme);
+    localStorage.setItem('cabine_theme_v2', theme);
+    document.documentElement.dataset.theme = theme;
   }, [theme]);
 
   const toggleTheme = () => {

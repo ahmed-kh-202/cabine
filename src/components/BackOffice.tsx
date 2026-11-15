@@ -12,6 +12,7 @@ import {
 import { Booking, Language, InventoryItem, Technician } from '../types';
 import { INITIAL_INVENTORY, INITIAL_TECHNICIANS } from '../data';
 import ErrorBoundary from './ErrorBoundary';
+import CabineLogo from './CabineLogo';
 
 const DashboardTab = lazy(() => import('./backoffice/DashboardTab'));
 const RepairsTab = lazy(() => import('./backoffice/RepairsTab'));
@@ -216,9 +217,7 @@ export default function BackOffice({
             <div className="mb-7 flex flex-col items-center text-center">
               <div className="relative mb-3">
                 <div aria-hidden className="absolute -inset-3 rounded-full bg-blue-500/25 blur-xl" />
-                <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-[0_8px_30px_-8px_rgba(0,130,230,0.6)] ring-1 ring-blue-500/20">
-                  <img src="/cabine-logo.png" alt="CABINE" className="h-full w-full object-cover" style={{ objectPosition: 'center 22%' }} />
-                </div>
+                <CabineLogo variant="full" height={96} />
               </div>
               <h2 className="text-xl font-extrabold tracking-tight text-white">
                 {isAr ? 'لوحة التحكم الإدارية' : 'Console Administration'}
@@ -305,7 +304,7 @@ export default function BackOffice({
         {/* Sidebar header */}
         <div className={`flex items-center gap-2 border-b border-white/5 p-3 ${sidebarOpen ? '' : 'justify-center'}`}>
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_4px_14px_-4px_rgba(0,130,230,0.6)] ring-1 ring-blue-500/20">
-            <img src="/cabine-logo.png" alt="CABINE" className="h-full w-full object-cover" style={{ objectPosition: 'center 22%' }} />
+            <img src="/cabine-icon.png" alt="CABINE" className="h-full w-full object-contain p-0.5" />
           </div>
           {sidebarOpen && (
             <div className="min-w-0 flex-1">
@@ -416,7 +415,7 @@ export default function BackOffice({
                 </h1>
               </div>
               <p className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-widest text-slate-500 sm:block">
-                {isAr ? 'Cabine Repair · الإدارة التقنية' : 'Cabine Repair · Administration Technique'}
+                {isAr ? 'CABINE · الإدارة التقنية' : 'CABINE · Administration Technique'}
               </p>
             </div>
 

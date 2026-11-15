@@ -10,6 +10,8 @@ import { Language } from './types';
 import { Building2, Languages, Smartphone } from 'lucide-react';
 import { useBookingsStore } from './store/bookingsStore';
 import { usePricesStore } from './store/pricesStore';
+import { useAuth } from './contexts/AuthContext';
+import { useTheme } from './contexts/ThemeContext';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('ar');
@@ -19,6 +21,8 @@ export default function App() {
     bookings,
     historyBookings,
     init: initBookings,
+    reset: resetBookings,
+    initSlots,
     loadHistory,
     addBooking,
     updateBooking,
@@ -27,11 +31,26 @@ export default function App() {
 
   const { init: initPrices } = usePricesStore();
 
-  // Initialize real-time listener for active repairs
+  const { isAdmin: isStaff, loading: authLoading } = useAuth();
+
+  // Booked slots (date + time only, no personal data) are public: the booking
+  // wizard uses them to show availability.
   useEffect(() => {
+    const unsubscribe = initSlots();
+    return () => unsubscribe();
+  }, [initSlots]);
+
+  // Full bookings (customer names / phones) are only loaded for signed-in,
+  // whitelisted staff. Firestore rules deny public reads anyway.
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isStaff) {
+      resetBookings();
+      return;
+    }
     const unsubscribe = initBookings();
     return () => unsubscribe();
-  }, [initBookings]);
+  }, [isStaff, authLoading, initBookings, resetBookings]);
 
   // Load admin-configured prices from Firestore once
   useEffect(() => {
@@ -45,13 +64,15 @@ export default function App() {
   const loadHistoryBookings = (from: Date, to: Date) => loadHistory(from, to);
 
   const isAr = language === 'ar';
+  const { theme } = useTheme();
+  const lightShell = theme === 'light' && view === 'front';
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
+    <div className={`app-shell min-h-screen flex flex-col font-sans ${lightShell ? 'theme-light bg-[#f7fbfd]' : 'bg-slate-950'}`}>
 
       {/* Global nav: view switcher + language */}
       <div
-        className="sticky top-0 z-50 select-none border-b border-white/5 bg-slate-950/80 backdrop-blur-xl"
+        className="app-nav sticky top-0 z-50 select-none border-b border-white/5 bg-slate-950/80 backdrop-blur-xl"
         dir={isAr ? 'rtl' : 'ltr'}
       >
         {/* Subtle brand-tinted top hairline */}
@@ -68,10 +89,9 @@ export default function App() {
             <div className="group flex shrink-0 items-center gap-2 rounded-full border border-white/5 bg-white/[0.03] px-2 py-1 pr-3 transition hover:border-white/10 hover:bg-white/[0.05]">
               <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_4px_14px_-4px_rgba(0,130,230,0.6)]">
                 <img
-                  src="/cabine-logo.png"
+                  src="/cabine-icon.png"
                   alt="CABINE"
-                  className="h-full w-full object-cover"
-                  style={{ objectPosition: 'center 22%' }}
+                  className="h-full w-full object-contain p-0.5"
                   loading="eager"
                   decoding="async"
                 />
@@ -93,8 +113,8 @@ export default function App() {
                 aria-hidden
                 className={`pointer-events-none absolute top-1 bottom-1 rounded-full transition-all duration-300 ease-out ${
                   view === 'front'
-                    ? 'left-1 bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/40'
-                    : 'left-[calc(50%+0.125rem)] bg-gradient-to-br from-slate-700 to-slate-900 shadow-lg shadow-black/40 ring-1 ring-yellow-400/20'
+                    ? 'start-1 bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/40'
+                    : 'start-[calc(50%+0.125rem)] bg-gradient-to-br from-slate-700 to-slate-900 shadow-lg shadow-black/40 ring-1 ring-yellow-400/20'
                 }`}
                 style={{ width: 'calc(50% - 0.25rem)' }}
               />
@@ -162,7 +182,6 @@ export default function App() {
         {view === 'front' ? (
           <FrontOffice
             language={language}
-            bookings={bookings}
             onBookingCreated={handleAddBooking}
             onNavigateToAdmin={() => setView('admin')}
           />

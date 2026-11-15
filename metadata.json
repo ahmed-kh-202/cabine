@@ -1,6 +1,8 @@
 {
-  "name": "Tunisia Phone Repair - تصليح الهواتف",
-  "description": "منصة متكاملة لحجز مواعيد صيانة الهواتف الذكية في تونس ومتابعتها عبر لوحة تحكم الإدارة والورشة الفنية (Front & Back Office).",
+  "name": "CABINE — تصليح التليفونات",
+  "description": "CABINE: حجز مواعيد تصليح التليفونات ومتابعتها، ولوحة تحكم للورشة. إصلاح فوري و ضمان شامل.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

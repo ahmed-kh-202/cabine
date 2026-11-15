@@ -1,21 +1,36 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Cairo", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-cabine-blue: #0082e6;
+  --font-display: "Montserrat", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  /* Palette sampled from public/cabine-logo.png */
+  --color-cabine-blue: #1584d6;   /* phone outline + tools */
+  --color-cabine-ink: #334654;    /* "CABINE" lettering */
+  --color-cabine-mist: #f4fafa;   /* logo background */
+  --color-cabine-glow: #e3f6fd;   /* soft halo */
   --color-cabine-red: #dc2626;
-  --color-cabine-ink: #0b1220;
-  --color-cabine-mist: #f5f7fb;
+  /* Re-tune Tailwind's blue scale around the logo blue so every blue-* utility
+     (buttons, rings, links, chips) matches the brand in both offices. */
+  --color-blue-50: #eef7fd;
+  --color-blue-100: #d9edfb;
+  --color-blue-200: #b5dcf7;
+  --color-blue-300: #86c5f2;
+  --color-blue-400: #4ea9ea;
+  --color-blue-500: #2593e0;
+  --color-blue-600: #1584d6;
+  --color-blue-700: #116fb6;
+  --color-blue-800: #0f5a93;
+  --color-blue-900: #0f4a77;
   --radius-xs: 0.25rem;
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
-  --shadow-brand: 0 10px 30px -12px rgba(0, 130, 230, 0.35);
-  --shadow-brand-lg: 0 20px 45px -18px rgba(0, 130, 230, 0.55);
+  --shadow-brand: 0 10px 30px -12px rgba(21, 132, 214, 0.35);
+  --shadow-brand-lg: 0 20px 45px -18px rgba(21, 132, 214, 0.55);
 }
 
 html {
@@ -24,6 +39,14 @@ html {
 
 html, body {
   background-color: #050a16;
+}
+
+html[data-theme="light"], html[data-theme="light"] body {
+  background-color: #f7fbfd;
+}
+
+h1, h2, h3, h4, .brand-heading, .section-title {
+  font-family: var(--font-display);
 }
 
 body {
@@ -259,76 +282,262 @@ body {
 }
 
 /* =========================================================================
-   Front-Office Light Mode Theme (Outdoor daylight optimized)
+   CABINE brand components (logo-driven)
+   ========================================================================= */
+.cabine-logo-tile {
+  background: #ffffff;
+  border-radius: 1.75rem;            /* echoes the rounded phone outline */
+  padding: 0.6rem 1rem;
+  box-shadow:
+    0 0 0 1px rgba(21, 132, 214, 0.10),
+    0 18px 40px -18px rgba(21, 132, 214, 0.45);
+}
+.cabine-logo-glow {
+  position: absolute;
+  inset: -18%;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(116, 196, 245, 0.55), rgba(227, 246, 253, 0.35) 55%, transparent 75%);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.brand-ribbon {
+  background: linear-gradient(90deg, #116fb6, #1584d6 50%, #116fb6);
+  color: #ffffff;
+}
+.brand-ribbon * { color: #ffffff; }
+
+.text-brand-blue { color: #1584d6; }
+.brand-heading { color: #ffffff; letter-spacing: -0.01em; }
+
+.service-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 0.6rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  text-align: center;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.service-tile:hover { transform: translateY(-2px); border-color: rgba(21, 132, 214, 0.5); }
+.service-tile-icon {
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.9rem;
+  border: 2px solid #1584d6;           /* phone-outline motif */
+  color: #4ea9ea;
+  background: rgba(21, 132, 214, 0.10);
+}
+
+.btn-outline-brand {
+  border-radius: 0.9rem;
+  border: 2px solid rgba(21, 132, 214, 0.55);
+  color: #86c5f2;
+  font-weight: 700;
+  transition: all .2s ease;
+}
+.btn-outline-brand:hover { background: rgba(21, 132, 214, 0.12); border-color: #1584d6; }
+
+/* Dark theme hero (kept for the night-mode toggle) */
+.theme-dark .hero-surface {
+  background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+  color: #ffffff;
+}
+
+/* =========================================================================
+   Front-Office LIGHT theme — default. Inspired by the logo:
+   white / very light blue surfaces, logo blue primary, ink-navy text,
+   soft blue glow shadows, rounded "phone outline" corners.
    ========================================================================= */
 .front-office.theme-light {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+  --ink: #334654;
+  --ink-strong: #22313c;
+  --ink-muted: #5d6e7a;
+  --ink-soft: #7a8994;
+  --line: #d9e8f2;
+  --brand: #1584d6;
+  background-color: #f7fbfd !important;
+  color: var(--ink) !important;
 }
 
-.front-office.theme-light .bg-slate-950 {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+.front-office.theme-light .hero-surface {
+  background:
+    radial-gradient(900px 420px at 50% 0%, rgba(227, 246, 253, 0.95), transparent 70%),
+    radial-gradient(600px 300px at 10% 20%, rgba(21, 132, 214, 0.08), transparent 70%),
+    radial-gradient(600px 300px at 90% 30%, rgba(21, 132, 214, 0.07), transparent 70%),
+    linear-gradient(180deg, #f4fafa 0%, #f7fbfd 100%);
+  color: var(--ink);
 }
+.front-office.theme-light .grid-overlay {
+  background-image:
+    linear-gradient(rgba(21, 132, 214, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 132, 214, 0.06) 1px, transparent 1px);
+}
+.front-office.theme-light .site-navbar {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 6px 24px -18px rgba(21, 132, 214, 0.5);
+}
+.front-office.theme-light .brand-heading { color: var(--ink-strong); }
+.front-office.theme-light .service-tile {
+  background: #ffffff;
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 10px 28px -20px rgba(21, 132, 214, 0.55);
+}
+.front-office.theme-light .service-tile-icon { color: var(--brand); background: #eef7fd; }
+.front-office.theme-light .btn-outline-brand { color: var(--brand); background: #ffffff; }
+.front-office.theme-light .btn-outline-brand:hover { background: #eef7fd; }
 
+/* Surfaces */
+.front-office.theme-light .bg-slate-950,
+.front-office.theme-light .bg-slate-950\/40,
+.front-office.theme-light .bg-slate-950\/50,
+.front-office.theme-light .bg-slate-950\/60 {
+  background-color: #f7fbfd !important;
+  color: var(--ink) !important;
+}
 .front-office.theme-light .bg-slate-900,
 .front-office.theme-light .bg-slate-900\/40,
 .front-office.theme-light .bg-slate-900\/50,
 .front-office.theme-light .bg-slate-900\/60,
-.front-office.theme-light .bg-slate-900\/80 {
+.front-office.theme-light .bg-slate-900\/80,
+.front-office.theme-light .bg-slate-800,
+.front-office.theme-light .bg-white\/\[0\.02\],
+.front-office.theme-light .bg-white\/\[0\.03\],
+.front-office.theme-light .bg-white\/\[0\.05\] {
   background-color: #ffffff !important;
-  color: #0f172a !important;
+  color: var(--ink) !important;
 }
 
+/* Borders */
 .front-office.theme-light .border-slate-800,
 .front-office.theme-light .border-slate-800\/40,
 .front-office.theme-light .border-slate-800\/60,
 .front-office.theme-light .border-slate-800\/80,
-.front-office.theme-light .border-slate-700 {
-  border-color: #e2e8f0 !important;
+.front-office.theme-light .border-slate-900,
+.front-office.theme-light .border-slate-700,
+.front-office.theme-light .border-white\/5,
+.front-office.theme-light .border-white\/10 {
+  border-color: var(--line) !important;
 }
 
-.front-office.theme-light .text-slate-100,
-.front-office.theme-light .text-slate-200 {
-  color: #0f172a !important;
+/* Text (except inside dark / blue brand panels and primary buttons) */
+.front-office.theme-light :is(.text-white, .text-slate-100, .text-slate-200):not(.on-dark, .on-dark *, .brand-ribbon *, .btn-primary, .btn-primary *, .bg-blue-600, .bg-blue-600 *, [class*="from-emerald"], [class*="from-emerald"] *, [class*="group-open:bg-blue"]) {
+  color: var(--ink-strong) !important;
+}
+.front-office.theme-light :is(.text-slate-300, .text-slate-400):not(.on-dark *) { color: var(--ink-muted) !important; }
+.front-office.theme-light .text-slate-500:not(.on-dark *) { color: var(--ink-soft) !important; }
+.front-office.theme-light :is(.text-blue-200, .text-blue-300, .text-blue-400):not(.on-dark *) { color: var(--brand) !important; }
+.front-office.theme-light :is(.text-emerald-300, .text-emerald-400):not(.on-dark *) { color: #0f8a5f !important; }
+.front-office.theme-light :is(.text-amber-300, .text-amber-400):not(.on-dark *) { color: #b45309 !important; }
+.front-office.theme-light :is(.text-red-300, .text-red-400):not(.on-dark *) { color: #c62828 !important; }
+.front-office.theme-light .text-yellow-400:not(.on-dark *) { color: #a16207 !important; }
+
+/* Tinted dark-mode tiles → light tints */
+.front-office.theme-light :is(.bg-slate-950\/10, .bg-slate-950\/20) { background-color: #ffffff !important; }
+.front-office.theme-light .bg-slate-800\/50 { background-color: #f1f7fb !important; }
+.front-office.theme-light .text-slate-600:not(.on-dark *) { color: #8aa0b0 !important; }
+.front-office.theme-light :is(.bg-blue-950\/40, .bg-blue-950\/55) { background-color: #eef7fd !important; }
+.front-office.theme-light :is(.bg-amber-950\/40, .bg-amber-950\/55) { background-color: #fff8eb !important; }
+.front-office.theme-light .bg-purple-950\/55 { background-color: #f5f0ff !important; }
+.front-office.theme-light :is(.bg-red-950\/10, .bg-red-950\/20, .bg-red-950\/40, .bg-red-950\/55) { background-color: #fff1f1 !important; }
+.front-office.theme-light .border-blue-900\/50 { border-color: #b5dcf7 !important; }
+.front-office.theme-light :is(.border-amber-900\/40, .border-amber-900\/50) { border-color: #f6d79b !important; }
+.front-office.theme-light .border-purple-900\/50 { border-color: #d9c9fb !important; }
+.front-office.theme-light :is(.border-red-900\/30, .border-red-900\/40, .border-red-900\/50) { border-color: #f5b5b5 !important; }
+
+/* Brand panels: ink-navy (from the CABINE lettering) fading into logo blue */
+.front-office.theme-light .brand-panel {
+  background: linear-gradient(135deg, #22313c 0%, #334654 55%, #1584d6 140%) !important;
+  border-color: transparent !important;
+}
+.front-office.theme-light .brand-blue-panel {
+  background: linear-gradient(135deg, #116fb6 0%, #1584d6 60%, #4ea9ea 120%) !important;
+  box-shadow: 0 24px 50px -24px rgba(21, 132, 214, 0.7) !important;
 }
 
-.front-office.theme-light .text-slate-300,
-.front-office.theme-light .text-slate-400 {
-  color: #475569 !important;
-}
-
-.front-office.theme-light .text-slate-500 {
-  color: #64748b !important;
-}
-
-.front-office.theme-light .text-white:not(header *, .btn-primary, .btn-primary *, .bg-blue-600 *, .bg-red-600 *) {
-  color: #0f172a !important;
-}
-
+/* Forms */
 .front-office.theme-light input:not([type="checkbox"]):not([type="radio"]),
 .front-office.theme-light select,
 .front-office.theme-light textarea {
   background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
+  border-color: #cfe1ee !important;
+  color: var(--ink-strong) !important;
+  border-radius: 0.9rem;
 }
-
 .front-office.theme-light input::placeholder,
-.front-office.theme-light textarea::placeholder {
-  color: #94a3b8 !important;
-}
+.front-office.theme-light textarea::placeholder { color: #9aa9b4 !important; }
+.front-office.theme-light select option { background: #ffffff !important; color: var(--ink-strong) !important; }
 
+/* Cards */
 .front-office.theme-light .glass-card {
-  background: rgba(255, 255, 255, 0.9) !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+  background: #ffffff !important;
+  border: 1px solid var(--line) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 18px 44px -26px rgba(21, 132, 214, 0.45) !important;
 }
+.front-office.theme-light .ring-glow::before {
+  background: linear-gradient(135deg, rgba(21, 132, 214, 0.55), rgba(227, 246, 253, 0.6), rgba(21, 132, 214, 0.25));
+}
+.front-office.theme-light .option-card {
+  background: #ffffff;
+  border-color: var(--line);
+  border-radius: 1.25rem;
+}
+.front-office.theme-light .option-card:hover { border-color: rgba(21, 132, 214, 0.45); background: #f4fafd; }
+.front-office.theme-light .option-card-selected {
+  background: linear-gradient(135deg, #eef7fd, #ffffff) !important;
+  border-color: #1584d6 !important;
+  box-shadow: 0 0 0 3px rgba(21, 132, 214, 0.15), 0 14px 30px -20px rgba(21, 132, 214, 0.7) !important;
+}
+.front-office.theme-light .section-title { color: var(--ink-strong); }
+.front-office.theme-light .section-title-icon { background: #eef7fd; color: var(--brand); box-shadow: inset 0 0 0 2px rgba(21, 132, 214, 0.35); }
+.front-office.theme-light .section-subtitle { color: var(--ink-muted); }
+.front-office.theme-light .wizard-step-circle-todo { border-color: #cfe1ee; background: #ffffff; color: var(--ink-soft); }
+.front-office.theme-light .wizard-step-label-active { color: var(--ink-strong); }
+
+/* Chips */
+.front-office.theme-light .chip-neutral { border-color: var(--line); background: #ffffff; color: var(--ink-muted); }
+.front-office.theme-light .chip-blue    { border-color: #b5dcf7; background: #eef7fd; color: #116fb6; }
+.front-office.theme-light .chip-emerald { border-color: #a7e3c9; background: #ecfaf3; color: #0f8a5f; }
+.front-office.theme-light .chip-amber   { border-color: #f6d79b; background: #fff8eb; color: #b45309; }
+.front-office.theme-light .chip-red     { border-color: #f5b5b5; background: #fff1f1; color: #c62828; }
+
+/* Primary button — logo blue with soft glow, rounded like the phone outline */
+.front-office.theme-light .btn-primary,
+.app-shell .btn-primary {
+  background-image: linear-gradient(180deg, #2593e0, #1584d6 55%, #116fb6);
+  border-radius: 0.9rem;
+  box-shadow: 0 12px 26px -12px rgba(21, 132, 214, 0.75);
+}
+.front-office.theme-light .btn-ghost { background: #ffffff; border-color: var(--line); color: var(--ink); }
 
 .front-office.theme-light footer {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
+  background: linear-gradient(180deg, #ffffff, #f4fafa) !important;
+  border-color: var(--line) !important;
+  color: var(--ink-muted) !important;
 }
+
+/* Global top bar (App.tsx) while the light front office is shown */
+.app-shell.theme-light .app-nav {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: #d9e8f2 !important;
+}
+.app-shell.theme-light .app-nav .text-white:not(.bg-red-500, [class*="from-"]) { color: #22313c !important; }
+.app-shell.theme-light .app-nav .text-slate-400 { color: #5d6e7a !important; }
+.app-shell.theme-light .app-nav .bg-slate-900\/70 { background: #f1f7fb !important; }
+.app-shell.theme-light .app-nav .border-white\/10,
+.app-shell.theme-light .app-nav .border-white\/5 { border-color: #d9e8f2 !important; }
+.app-shell.theme-light .app-nav [aria-pressed="true"] { color: #ffffff !important; }
 
 /* =========================================================================
    Thermal Receipt Print Styles (80mm = ~302px / 74mm printable area)
