@@ -1,0 +1,25 @@
+﻿{
+  "status": {
+    "pending": "طلب وصل",
+    "diagnosing": "في التشخيص",
+    "repairing": "في التصليح",
+    "ready": "جهّز",
+    "delivered": "تسلّمو",
+    "cancelled": "ملغّى"
+  },
+  "payment": {
+    "paid": "خلّص",
+    "partial": "مخلّص جزء",
+    "unpaid": "ما خلّصش"
+  },
+  "common": {
+    "search": "بحث...",
+    "all": "الكل",
+    "print": "طباعة",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "actions": "إجراءات"
+  }
+}

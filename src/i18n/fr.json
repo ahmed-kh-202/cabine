@@ -1,0 +1,25 @@
+﻿{
+  "status": {
+    "pending": "Reçu",
+    "diagnosing": "Diagnostic",
+    "repairing": "Réparation",
+    "ready": "Prêt",
+    "delivered": "Livré",
+    "cancelled": "Annulé"
+  },
+  "payment": {
+    "paid": "Payé",
+    "partial": "Partiel",
+    "unpaid": "Non payé"
+  },
+  "common": {
+    "search": "Recherche...",
+    "all": "Tous",
+    "print": "Imprimer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "actions": "Actions"
+  }
+}

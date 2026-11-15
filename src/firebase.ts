@@ -1,6 +1,7 @@
-import { initializeApp, FirebaseApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { getAuth, Auth } from 'firebase/auth';
+﻿import { initializeApp } from "firebase/app";
+import { getFirestore } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
+import { getFunctions } from "firebase/functions";
 
 const firebaseConfig = {
   apiKey: "AIzaSyANMFx21sdIRMJ5ow9cTzpggdbjY7iVQvM",
@@ -15,21 +16,12 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // Initialize Firestore with custom database ID
-const db = getFirestore(app, "ai-studio-repairtntunisian-13e7a5f5-2b91-4801-a37c-7efa8a2cf5f6");
+const db = getFirestore(app, "ai-studio-563749aa-814b-4fa0-9fba-c3ad5f76d42f");
 
 // Initialize Auth
 const auth = getAuth(app);
 
-// Secondary app instance — create users without signing out the current admin
-let secondaryApp: FirebaseApp | null = null;
-let secondaryAuth: Auth | null = null;
+// Initialize Functions (used for secure server-side account provisioning)
+const functions = getFunctions(app);
 
-function getSecondaryAuth(): Auth {
-  if (!secondaryAuth) {
-    secondaryApp = initializeApp(firebaseConfig, 'AdminUserCreation');
-    secondaryAuth = getAuth(secondaryApp);
-  }
-  return secondaryAuth;
-}
-
-export { app, db, auth, getSecondaryAuth };
+export { app, db, auth, functions };

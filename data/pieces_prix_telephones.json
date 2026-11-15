@@ -1,0 +1,4580 @@
+[
+ {
+  "brand":"Samsung J",
+  "model":"J2",
+  "part_type":"OLED",
+  "price":"40"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J2 CORE",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J2 CORE",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J2 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J2 PRO",
+  "part_type":"OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J3 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J4",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J4",
+  "part_type":"OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J5 2015",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J5 2016",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J5 PRIME",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J5 PRIME",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J5 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J5 PRO",
+  "part_type":"CG",
+  "price":"90"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J6",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J6",
+  "part_type":"OLED",
+  "price":"90"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J6+\/J4+",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J6+\/J4+",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J6+\/J4+",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 2015",
+  "part_type":"OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 2016",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 PRIME",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 PRIME",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 CORE",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 PRO",
+  "part_type":"OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J7 MAX",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J8",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"J8",
+  "part_type":"OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"G355",
+  "part_type":"CG",
+  "price":"20"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"G360",
+  "part_type":"CG",
+  "price":"12"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"G532\/J2 PRIME",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung J",
+  "model":"touch g532",
+  "part_type":"CG",
+  "price":"8"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 1",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 1.3",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 2",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 2",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 2.1",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 2.2",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 2.3",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 2.4",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3.1",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3.1",
+  "part_type":"CG",
+  "price":"20"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3.1+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3.1+",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3.2",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 4.2",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 5",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 5.1",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 5.1",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 5.1+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 5.3",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 6",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 6",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 6.1",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 6.1+",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 7",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 7",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 7+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 7.1",
+  "part_type":"CG",
+  "price":"30"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c1",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c1+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c2",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c2",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c3",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c21+",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok c32",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 150",
+  "part_type":"CG",
+  "price":"12"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 215",
+  "part_type":"CG",
+  "price":"12"
+ },
+ {
+  "brand":"Nokia",
+  "model":"nok 3310",
+  "part_type":"CG",
+  "price":"12"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 7\/NOTE 7 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 8",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 8",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 9",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 9",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI a1+\/a2+",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI a1+\/a2+",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI A3",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI A5",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 9",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 9",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 9A\/9C\/10A",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 9A\/9C\/10A",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 9T\/M3",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 9T\/M3",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 10 \/ REDMI 10 2022",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 10 \/ REDMI 10 2022",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 10c",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 10c",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 12",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 12",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 12C",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 12C",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 13",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 13C",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 13C",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 14C",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 14C",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 15",
+  "part_type":"SX",
+  "price":"75"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI 15C",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 8",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 9",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 9S \/9P",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 10\/10S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 10 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 11",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"NOTE 11S",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 11 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 12",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 12S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"REDMI NOTE 13",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"MI 9T",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"MI 11 LITE",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Xiaomi\/Redmi\/Poco",
+  "model":"POCO X3\/X3 PRO\/MI10T LITE",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5ii",
+  "part_type":"CG",
+  "price":"25"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5 2018",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5 2018",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5 2019",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5 2019",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5p",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y5p",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6 2017",
+  "part_type":"CG",
+  "price":"25"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6 2018",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6 2018",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6 2019\/ Y6s",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6 2019\/ Y6s",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6 2019\/ Y6s",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6P",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6P",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6P",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y6P",
+  "part_type":"OR",
+  "price":"50WF"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y60",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y60",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y61",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7 2018",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7 2018",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7 2019",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7 2019",
+  "part_type":"CG",
+  "price":"50wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7 2019",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7a",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7a",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7a",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7p",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7p",
+  "part_type":"CG",
+  "price":"50wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y7p",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y70",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y70",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y8S",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y8S",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y8p",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y8p",
+  "part_type":"OLED",
+  "price":"130 wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"y9 2018",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"LCD HUY92019",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"LCD HUY92019",
+  "part_type":"CG",
+  "price":"60wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"LCD HUY92019",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9 PRIME 2019",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9 PRIME 2019",
+  "part_type":"CG",
+  "price":"60wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9 PRIME 2019",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9s",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9s",
+  "part_type":"CG",
+  "price":"60wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9s",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9a",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9a",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y9a",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y90",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Y91",
+  "part_type":"CG",
+  "price":"70"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 9",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 10 lite",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 10 lite",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 10 pro",
+  "part_type":"OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 20",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 20",
+  "part_type":"OR",
+  "price":"110"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 20 LITE",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 20 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 20 PRO",
+  "part_type":"OLED",
+  "price":"270"
+ },
+ {
+  "brand":"Huawei",
+  "model":"MATE 30 PRO",
+  "part_type":"OLED",
+  "price":"650wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P10 lite",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"p10",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P20",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P20 lite",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P20 lite",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P20 pro",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P30",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P30 lite",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P30 lite",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P30 lite",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P30 pro",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P smart 2018",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P smart 19\/2020",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"P smart 19\/2020",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Psmart 2021\/Y7a",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"GR3 2016",
+  "part_type":"CG",
+  "price":"60"
+ },
+ {
+  "brand":"Huawei",
+  "model":"GR3 2017",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"GR5 2017",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Nova 3",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Nova 3i",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Nova 3i",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Huawei",
+  "model":"Nova 3i",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"NOVA 7i\/P40 LITE",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"NOVA 7i\/P40 LITE",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Huawei",
+  "model":"NOVA7SE",
+  "part_type":"SX",
+  "price":"55"
+ },
+ {
+  "brand":"Huawei",
+  "model":"NOVA 7",
+  "part_type":"OLED",
+  "price":"160"
+ },
+ {
+  "brand":"Huawei",
+  "model":"NOVA 5t",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Huawei",
+  "model":"NOVA 9se",
+  "part_type":"CG",
+  "price":"65wf"
+ },
+ {
+  "brand":"Huawei",
+  "model":"watch huawei Fit",
+  "part_type":"OR",
+  "price":"60"
+ },
+ {
+  "brand":"Itel",
+  "model":"a36",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Itel",
+  "model":"a56",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Itel",
+  "model":"a56",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Itel",
+  "model":"a58\/A49",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Itel",
+  "model":"a58\/A49",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Itel",
+  "model":"a58\/A49",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Itel",
+  "model":"a37",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Itel",
+  "model":"A50",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Itel",
+  "model":"A70\/Smart 7",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Itel",
+  "model":"vision 1 pro\/P37",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Itel",
+  "model":"vision 3",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Itel",
+  "model":"p36\/p37",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Itel",
+  "model":"p36 pro",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Itel",
+  "model":"p37 pro\/hot 11 play",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Itel",
+  "model":"p37",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Itel",
+  "model":"p38",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Itel",
+  "model":"p55 4g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Itel",
+  "model":"S18\/SPARK 9",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Itel",
+  "model":"spark 8",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Itel",
+  "model":"spark 8",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"NOTE 40",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"NOTE 40",
+  "part_type":"ORANGE_COL",
+  "price":"50WF"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"NOTE 40 PRO",
+  "part_type":"ORANGE_COL",
+  "price":"50 WF"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 7 pro",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 7 pro",
+  "part_type":"ORANGE_COL",
+  "price":"40"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 8 lite\/spark 4",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Hot 8 ref",
+  "part_type":"ORANGE_COL",
+  "price":"38"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 9\/spark5\/spark 5 pro\/comm 15\/comm 15 lite\/COMON 16",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"INF HOT10\/NOTE10U\/NOTE10US\/SPARK6\/POVA",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"INF HOT10\/NOTE10U\/NOTE10US\/SPARK6\/POVA",
+  "part_type":"ORANGE_COL",
+  "price":"40\/50W"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 10 play\/ hot 11 play\/P37PRO SX PREMIUM",
+  "part_type":"ORANGE_COL",
+  "price":"40"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT10PLAY\/HOT11PLAY\/P38PRO",
+  "part_type":"ORANGE_COL",
+  "price":"50"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT10S\/SMART6+\/SPARK7P\/P38PRO",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 11",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 12\/hot20",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 12\/hot20",
+  "part_type":"ORANGE_COL",
+  "price":"45"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 12i\/hot 20i\/smart 6hd",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 12i\/hot 20i\/smart 6hd",
+  "part_type":"ORANGE_COL",
+  "price":"40WF"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 12i WF",
+  "part_type":"ORANGE_COL",
+  "price":"50WF"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 20 WF",
+  "part_type":"ORANGE_COL",
+  "price":"45"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Hot 20",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 20 WF 2",
+  "part_type":"ORANGE_COL",
+  "price":"40\/50w"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Hot 20s",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"INFHOT30\/NOTE30i\/HOT40\/HOT40PRO",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Hot 30i WF",
+  "part_type":"ORANGE_COL",
+  "price":"95wf"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 40i WF",
+  "part_type":"ORANGE_COL",
+  "price":"43"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 40i\/smart 8",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 40",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 40",
+  "part_type":"ORANGE_COL",
+  "price":"105"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 40 PRO",
+  "part_type":"ORANGE_COL",
+  "price":"200"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"hot 50 5g",
+  "part_type":"ORANGE_COL",
+  "price":"105"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 50i",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"HOT 50i",
+  "part_type":"ORANGE_COL",
+  "price":"260"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Smart 3+ \/ S4",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Smart 5\/spark 6GO\/hot10lite\/VISION 1 PRO",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"Smart 5\/spark 6GO\/hot10lite\/VISION 1 PRO",
+  "part_type":"ORANGE_COL",
+  "price":"120"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 5 WF",
+  "part_type":"ORANGE_COL",
+  "price":"260"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"smart 6",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"smart 6",
+  "part_type":"ORANGE_COL",
+  "price":"120"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 6 WF",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"smart 6 hd\/hot12i\/hot20i",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 6HD WF",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 7\/SMART 7HD\/SPARK GO 2023\/P40\/HOT 30i",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 8\/HOT 40i",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 9",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SMART 10",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"pop 2f",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"pop 4",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SPARK 5",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"spark 7 \/ HOT 10i",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"spark 7p\/ smart 6+\/p38 pro\/hot 10s",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SPARK 8",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SPARK 8C\/HOT 12i",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"spark go 2022",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SPARK 20C",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno\/Infinix",
+  "model":"SPARK 20 PRO",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Tecno",
+  "model":"20R 5G",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Tecno",
+  "model":"20SE",
+  "part_type":"CG",
+  "price":"45"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A01",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A01",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A01 M VERSION",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A01 M VERSION",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A01 CORE",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A01 CORE",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03",
+  "part_type":"CG",
+  "price":"35\/50WF"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"a03\/a02s\/a03s",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"a03\/a02s\/a03s",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"a03\/a02s\/a03s",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02S\/A03\/A03S BIG",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02S",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A02S",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03S",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03 CORE",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03 CORE",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A03 CORE",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04S\/A13 5G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04S\/A13 5G",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04S\/A13 5G",
+  "part_type":"CG",
+  "price":"35\/50WF"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04E",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A04E",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A05 4G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A05 4G",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A05 4G",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A05S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A05S",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A05S",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A06",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A06",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A06",
+  "part_type":"CG",
+  "price":"50WF"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A07",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A07",
+  "part_type":"CG",
+  "price":"40\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A10\/M10",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A10\/M10",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A10\/M10",
+  "part_type":"CG",
+  "price":"30\/45wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A10s",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A10s",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A10s",
+  "part_type":"CG",
+  "price":"30\/45wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A11",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A11",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A11",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A12",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A12",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A12",
+  "part_type":"CG",
+  "price":"35\/50WF"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A13 4g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A13 4g",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A13 4g",
+  "part_type":"CG",
+  "price":"38\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A13 5g",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A14 4g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A14 4g",
+  "part_type":"CG",
+  "price":"38\/50WF"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A14\/6R",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A14\/6R",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A15 4G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A15 4G",
+  "part_type":"SX INCELL",
+  "price":"105"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A16 4g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A16 5G",
+  "part_type":"SX OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A17",
+  "part_type":"SX INCELL",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A17",
+  "part_type":"SX OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20",
+  "part_type":"SX OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20e",
+  "part_type":"CG",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20s",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20s",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A20s",
+  "part_type":"CG",
+  "price":"35\/50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A21s",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A21s",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A21s",
+  "part_type":"CG",
+  "price":"50wf"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A22 4g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A22 4g",
+  "part_type":"SX INCELL",
+  "price":"90"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A22 4g",
+  "part_type":"CG",
+  "price":"170"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A22 5g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A22 5g",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A23 4g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A23 4g",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A23 5g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A24",
+  "part_type":"CG",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A25",
+  "part_type":"CG",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A26",
+  "part_type":"SX INCELL",
+  "price":"85"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A26",
+  "part_type":"CG",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A26",
+  "part_type":"SVC",
+  "price":"280"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A30",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A30",
+  "part_type":"SX OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A30s",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A30s",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A31",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A32 4G",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A32 4G",
+  "part_type":"SX OLED",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A32 4G",
+  "part_type":"CG",
+  "price":"230"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A32 5g\/M32 5g",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A33",
+  "part_type":"SX INCELL",
+  "price":"60"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A33",
+  "part_type":"SX OLED",
+  "price":"95"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A33",
+  "part_type":"CG",
+  "price":"250"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A34",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A34",
+  "part_type":"SX OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A35",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A35",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A35",
+  "part_type":"SX OLED",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A36",
+  "part_type":"SX INCELL",
+  "price":"100"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A36",
+  "part_type":"SX OLED",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A36",
+  "part_type":"OLED WF",
+  "price":"115"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A41",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A41",
+  "part_type":"SVC",
+  "price":"220"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A50",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A50",
+  "part_type":"SX OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A50s",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A50s",
+  "part_type":"SX OLED",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A51",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A51",
+  "part_type":"SX INCELL",
+  "price":"90"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A51",
+  "part_type":"SX OLED",
+  "price":"85"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A52\/A52s",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A52\/A52s",
+  "part_type":"SX OLED",
+  "price":"95"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A53 5g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A53 5g",
+  "part_type":"SX INCELL",
+  "price":"75"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A53 5g",
+  "part_type":"SX OLED",
+  "price":"100"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A54",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A54",
+  "part_type":"SX INCELL",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A54",
+  "part_type":"SX OLED",
+  "price":"95"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A55",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A55",
+  "part_type":"SX INCELL",
+  "price":"100"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A55",
+  "part_type":"SX OLED",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A56",
+  "part_type":"SX INCELL",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A56",
+  "part_type":"SX OLED",
+  "price":"125"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A56",
+  "part_type":"OLED WF",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A70",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A70",
+  "part_type":"SX OLED",
+  "price":"120"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A70",
+  "part_type":"CG",
+  "price":"230"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A71",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A71",
+  "part_type":"SX INCELL",
+  "price":"70"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A71",
+  "part_type":"SX OLED",
+  "price":"100"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A72",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A73",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A73",
+  "part_type":"SX INCELL",
+  "price":"85"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A73",
+  "part_type":"SX OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A2 core",
+  "part_type":"CG",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A3 2017",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A3 2017",
+  "part_type":"CG",
+  "price":"50"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A5 2017",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A7 2016",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A7 2016",
+  "part_type":"CG",
+  "price":"80"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A7 2017",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A7 2017",
+  "part_type":"CG",
+  "price":"70"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A6\/J6",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A6+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A6+",
+  "part_type":"CG",
+  "price":"100"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A8(2018)",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A8+",
+  "part_type":"CG",
+  "price":"100"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"A8+",
+  "part_type":"SVC",
+  "price":"160"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M12",
+  "part_type":"CG",
+  "price":"40"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M20",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M20",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M22",
+  "part_type":"CG",
+  "price":"90"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M32 4g",
+  "part_type":"CG",
+  "price":"200"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M33 5g",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Samsung A\/M",
+  "model":"M51",
+  "part_type":"CG",
+  "price":"170"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S5",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S6",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S6 edge",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S7",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S7",
+  "part_type":"CG",
+  "price":"140"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S7 edge",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S8",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S8",
+  "part_type":"CG",
+  "price":"230"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S8+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S8+",
+  "part_type":"CG",
+  "price":"280"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S9",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S9",
+  "part_type":"CG",
+  "price":"250"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S9+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S9+",
+  "part_type":"CG",
+  "price":"300"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10",
+  "part_type":"CG",
+  "price":"370"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10+",
+  "part_type":"CG",
+  "price":"430"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10 lite",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10 lite",
+  "part_type":"CG",
+  "price":"350"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10E",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S10E",
+  "part_type":"CG",
+  "price":"340"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20",
+  "part_type":"CG",
+  "price":"390"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20+",
+  "part_type":"CG",
+  "price":"440"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20 ultra",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20 ultra",
+  "part_type":"CG",
+  "price":"550"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S20 FE",
+  "part_type":"CG",
+  "price":"240"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S21",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S21",
+  "part_type":"CG",
+  "price":"320"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S21+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S21 ultra",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S21 ultra",
+  "part_type":"CG",
+  "price":"550"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S21 FE",
+  "part_type":"CG",
+  "price":"270"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S22",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S22",
+  "part_type":"CG",
+  "price":"480"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S22+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S22+",
+  "part_type":"CG",
+  "price":"380"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S22 ULTRA",
+  "part_type":"VITRE",
+  "price":"15"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S22 ULTRA",
+  "part_type":"CG",
+  "price":"650"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S23",
+  "part_type":"CG",
+  "price":"450"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S23 FE",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S23 FE",
+  "part_type":"CG",
+  "price":"290"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S23 ULTRA",
+  "part_type":"VITRE",
+  "price":"15"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S23 ULTRA",
+  "part_type":"CG",
+  "price":"720"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S24",
+  "part_type":"CG",
+  "price":"450"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S24+",
+  "part_type":"CG",
+  "price":"510"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S24 ULTRA",
+  "part_type":"VITRE",
+  "price":"15"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S24 ULTRA",
+  "part_type":"CG",
+  "price":"690"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S24FE",
+  "part_type":"CG",
+  "price":"290"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S25",
+  "part_type":"CG",
+  "price":"450"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S25 ULTRA",
+  "part_type":"CG",
+  "price":"750"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"S26 ULTRA",
+  "part_type":"CG",
+  "price":"900"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 8",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 8",
+  "part_type":"CG",
+  "price":"180"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 9",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 9",
+  "part_type":"CG",
+  "price":"370"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 10",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 10",
+  "part_type":"CG",
+  "price":"360"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 10+",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 10 lite",
+  "part_type":"CG",
+  "price":"370"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 20",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 20 ultra",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"NOTE 20 ultra",
+  "part_type":"CG",
+  "price":"650"
+ },
+ {
+  "brand":"Samsung S\/Note\/Z",
+  "model":"Z FLIP 3",
+  "part_type":"CG",
+  "price":"560"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 5",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 5",
+  "part_type":"OR",
+  "price":"25"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 5s",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 5s",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 5c",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 6",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 6",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 6+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 6+",
+  "part_type":"OR",
+  "price":"45"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 6s",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"iph 6s+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 7",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 7",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 7",
+  "part_type":"JK",
+  "price":"38"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 7+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 7+",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 7+",
+  "part_type":"JK",
+  "price":"38"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 8",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 8",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 8+",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH x",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH x",
+  "part_type":"JK",
+  "price":"55"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH x",
+  "part_type":"JK OLED",
+  "price":"80"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH x",
+  "part_type":"OR",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xs",
+  "part_type":"JK",
+  "price":"55"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xs",
+  "part_type":"JK OLED",
+  "price":"80"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xs max",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xs max",
+  "part_type":"JK",
+  "price":"65"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xs max",
+  "part_type":"JK OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xr",
+  "part_type":"VITRE",
+  "price":"12"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xr",
+  "part_type":"JK",
+  "price":"60"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH xr",
+  "part_type":"JK OLED",
+  "price":"50"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11",
+  "part_type":"VITRE",
+  "price":"12"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11",
+  "part_type":"JK",
+  "price":"60"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11",
+  "part_type":"JK OLED",
+  "price":"50"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11",
+  "part_type":"OR",
+  "price":"100"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro",
+  "part_type":"JK",
+  "price":"65"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro",
+  "part_type":"JK OLED",
+  "price":"90"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro",
+  "part_type":"OR",
+  "price":"200"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro max",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro max",
+  "part_type":"JK",
+  "price":"65"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro max",
+  "part_type":"JK OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 11 pro max",
+  "part_type":"OR",
+  "price":"270"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH12 mini",
+  "part_type":"JK",
+  "price":"100"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH12 mini",
+  "part_type":"JK OLED",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12\/12pro",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12\/12pro",
+  "part_type":"JK",
+  "price":"70"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12\/12pro",
+  "part_type":"JK OLED",
+  "price":"110"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12\/12pro",
+  "part_type":"OR",
+  "price":"210"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12 pro max",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12 pro max",
+  "part_type":"JK",
+  "price":"90"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12 pro max",
+  "part_type":"JK OLED",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 12 pro max",
+  "part_type":"OR",
+  "price":"380"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13",
+  "part_type":"JK",
+  "price":"75"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13",
+  "part_type":"JK OLED",
+  "price":"120"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro",
+  "part_type":"JK",
+  "price":"80"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro",
+  "part_type":"JK OLED",
+  "price":"130"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro",
+  "part_type":"OR",
+  "price":"300"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro max",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro max",
+  "part_type":"JK",
+  "price":"95"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro max",
+  "part_type":"JK OLED",
+  "price":"150"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 13 pro max",
+  "part_type":"OR",
+  "price":"380"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14",
+  "part_type":"JK",
+  "price":"80"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14",
+  "part_type":"JK OLED",
+  "price":"130"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14",
+  "part_type":"OR",
+  "price":"250"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro",
+  "part_type":"JK",
+  "price":"90"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro",
+  "part_type":"JK OLED",
+  "price":"130"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro",
+  "part_type":"OR",
+  "price":"380"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14+",
+  "part_type":"JK OLED",
+  "price":"85"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro max",
+  "part_type":"JK",
+  "price":"110"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro max",
+  "part_type":"JK OLED",
+  "price":"150"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 14 pro max",
+  "part_type":"OR",
+  "price":"580"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15",
+  "part_type":"JK",
+  "price":"90"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15",
+  "part_type":"JK OLED",
+  "price":"130"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15",
+  "part_type":"OR",
+  "price":"480"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro",
+  "part_type":"JK",
+  "price":"90"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro",
+  "part_type":"OR",
+  "price":"750"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15+",
+  "part_type":"JK",
+  "price":"85"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro max",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro max",
+  "part_type":"JK",
+  "price":"100"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro max",
+  "part_type":"JK OLED",
+  "price":"120"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro max",
+  "part_type":"GX",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 15 pro max",
+  "part_type":"OR",
+  "price":"680"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16",
+  "part_type":"JK",
+  "price":"110"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16",
+  "part_type":"OR",
+  "price":"420"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16+",
+  "part_type":"JK",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro",
+  "part_type":"JK",
+  "price":"120"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro",
+  "part_type":"OR",
+  "price":"600"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro max",
+  "part_type":"VITRE",
+  "price":"10"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro max",
+  "part_type":"JK",
+  "price":"130"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro max",
+  "part_type":"JK OLED",
+  "price":"180"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 16 pro max",
+  "part_type":"OR",
+  "price":"850"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 17",
+  "part_type":"JK",
+  "price":"130"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 17",
+  "part_type":"OR",
+  "price":"650"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 17 AIR",
+  "part_type":"OR",
+  "price":"900"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 17 PRO",
+  "part_type":"JK",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 17 PRO",
+  "part_type":"JK OLED",
+  "price":"230"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH 17 PRO",
+  "part_type":"OR",
+  "price":"900"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH17 PRO MAX",
+  "part_type":"JK",
+  "price":"160"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH17 PRO MAX",
+  "part_type":"JK OLED",
+  "price":"250"
+ },
+ {
+  "brand":"Apple iPhone",
+  "model":"IPH17 PRO MAX",
+  "part_type":"OR",
+  "price":"1150"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A1k",
+  "part_type":"VITRE",
+  "price":"8"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A1k",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A1k",
+  "part_type":"UNNAMED_COL",
+  "price":"50WF"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A5 2020\/A9 2020\/A11\/ A31",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A3X\/A3\/A60",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A3X\/A3\/A60",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"SAUF QUE A60",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A3S",
+  "part_type":"UNNAMED_COL",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A5 x",
+  "part_type":"UNNAMED_COL",
+  "price":"50"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A5 x",
+  "part_type":"OR",
+  "price":"50WF"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A6 X",
+  "part_type":"UNNAMED_COL",
+  "price":"50"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A15\/A16k\/A15S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A15\/A16k\/A15S",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A6 PRO",
+  "part_type":"UNNAMED_COL",
+  "price":"140"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A15 WF",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A15 WF",
+  "part_type":"UNNAMED_COL",
+  "price":"50WF"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A16\/A16S\/A54S\/A56 4G",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A16\/A16S\/A54S\/A56 4G",
+  "part_type":"UNNAMED_COL",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A17",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A17",
+  "part_type":"UNNAMED_COL",
+  "price":"50WF"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A38\/a17",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A38\/a17",
+  "part_type":"UNNAMED_COL",
+  "price":"x9"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A5S\/A12\/A7",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A5S\/A12\/A7",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A5S\/A12\/A7",
+  "part_type":"UNNAMED_COL",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A53\/A53S",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A53\/A53S",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A53\/A53S",
+  "part_type":"UNNAMED_COL",
+  "price":"38\/50w"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A53\/A32",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A54 4G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A54 4G",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A54 4G",
+  "part_type":"UNNAMED_COL",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A54 5G\/A745G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A54 5G\/A745G",
+  "part_type":"SX",
+  "price":"43"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A54 5G\/A745G",
+  "part_type":"UNNAMED_COL",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A55 4G\/a32",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A55 4G\/a32",
+  "part_type":"SX",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A58 4g\/C55",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A58 4g\/C55",
+  "part_type":"UNNAMED_COL",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A76\/A36",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A77 wf",
+  "part_type":"UNNAMED_COL",
+  "price":"50"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A78 4G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A78 4G",
+  "part_type":"OR",
+  "price":"110"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A78 5g",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A78 5g",
+  "part_type":"OR",
+  "price":"270"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A92\/A72\/A52",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A92\/A72\/A52",
+  "part_type":"SX",
+  "price":"35"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A92\/A72\/A52",
+  "part_type":"UNNAMED_COL",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A92\/A72\/A52",
+  "part_type":"OR",
+  "price":"650wf"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A94\/A744G",
+  "part_type":"UNNAMED_COL",
+  "price":"130"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A94 5G\/A96 5g\/realme 8",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A96 4g\/REALMI8I",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A96 4g\/REALMI8I",
+  "part_type":"UNNAMED_COL",
+  "price":"43"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F9",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F9",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F11",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F11",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F11",
+  "part_type":"UNNAMED_COL",
+  "price":"40"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F11 PRO",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F11 PRO",
+  "part_type":"SX",
+  "price":"38"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"F11 PRO",
+  "part_type":"UNNAMED_COL",
+  "price":"43"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO",
+  "part_type":"UNNAMED_COL",
+  "price":"320"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 2F",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 2F",
+  "part_type":"OLED_CG",
+  "price":"110"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 2F",
+  "part_type":"UNNAMED_COL",
+  "price":"110"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A73 \/ RENO 3\/F17",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A73 \/ RENO 3\/F17",
+  "part_type":"UNNAMED_COL",
+  "price":"90"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A93\/RENO 4",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A93\/RENO 4",
+  "part_type":"OLED_CG",
+  "price":"110"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"A93\/RENO 4",
+  "part_type":"UNNAMED_COL",
+  "price":"185"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 4 pro",
+  "part_type":"VITRE",
+  "price":"5"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 5 6\/Find X3 LITE 5G",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 5 6\/Find X3 LITE 5G",
+  "part_type":"UNNAMED_COL",
+  "price":"140"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 5 PRO",
+  "part_type":"UNNAMED_COL",
+  "price":"330"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO7 4g\/RENO 8T 4g\/A98",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO7 4g\/RENO 8T 4g\/A98",
+  "part_type":"UNNAMED_COL",
+  "price":"140"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"Reno 8t 5g\/reno 9\/reno 10",
+  "part_type":"UNNAMED_COL",
+  "price":"170"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 11F",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 11F",
+  "part_type":"UNNAMED_COL",
+  "price":"130"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 12f",
+  "part_type":"VITRE",
+  "price":"6"
+ },
+ {
+  "brand":"Oppo\/Realme",
+  "model":"RENO 12f",
+  "part_type":"OR",
+  "price":"55"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD MINI4",
+  "part_type":"PRIX",
+  "price":"120"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD COMPILIER AIR 2",
+  "part_type":"PRIX",
+  "price":"240"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD AIR 3",
+  "part_type":"PRIX",
+  "price":"280"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD AIR 4\/5",
+  "part_type":"PRIX",
+  "price":"380"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD 2",
+  "part_type":"PRIX",
+  "price":"80"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD 3\/4",
+  "part_type":"PRIX",
+  "price":"80"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD 5\/AIR",
+  "part_type":"PRIX",
+  "price":"140"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD 6",
+  "part_type":"PRIX",
+  "price":"170"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 1\/2 11",
+  "part_type":"PRIX",
+  "price":"290"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 12.9 2EME GEN",
+  "part_type":"PRIX",
+  "price":"900"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 9.7",
+  "part_type":"PRIX",
+  "price":"290"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 10,5",
+  "part_type":"PRIX",
+  "price":"350"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 12,9",
+  "part_type":"PRIX",
+  "price":"600"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 3\/4 12,9",
+  "part_type":"PRIX",
+  "price":"500"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 3\/4 11",
+  "part_type":"PRIX",
+  "price":"450"
+ },
+ {
+  "brand":"Apple iPad LCD",
+  "model":"LCD IPAD PRO 5",
+  "part_type":"PRIX",
+  "price":"650"
+ },
+ {
+  "brand":"Apple Watch LCD",
+  "model":"SERIE 4 44mm",
+  "part_type":"PRIX",
+  "price":"280"
+ },
+ {
+  "brand":"Apple Watch LCD",
+  "model":"SERIE 7 41mm",
+  "part_type":"PRIX",
+  "price":"230"
+ },
+ {
+  "brand":"Apple Watch LCD",
+  "model":"SERIE 7 45mm",
+  "part_type":"PRIX",
+  "price":"230"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD MINI 3",
+  "part_type":"PRIX",
+  "price":"30"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD MINI 4",
+  "part_type":"PRIX",
+  "price":"55"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD MINI 5",
+  "part_type":"PRIX",
+  "price":"40"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD MINI 6",
+  "part_type":"PRIX",
+  "price":"55"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD AIR 2",
+  "part_type":"PRIX",
+  "price":"60"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD AIR 3",
+  "part_type":"PRIX",
+  "price":"65"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD AIR 4",
+  "part_type":"PRIX",
+  "price":"60"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD 1\/2",
+  "part_type":"PRIX",
+  "price":"20"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD 3\/4",
+  "part_type":"PRIX",
+  "price":"20"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD 6EME GEN",
+  "part_type":"PRIX",
+  "price":"25"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD 10",
+  "part_type":"PRIX",
+  "price":"60"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 9.7",
+  "part_type":"PRIX",
+  "price":"60"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 10,5",
+  "part_type":"PRIX",
+  "price":"60"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 1\/2 11",
+  "part_type":"PRIX",
+  "price":"90"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 12,9",
+  "part_type":"PRIX",
+  "price":"85"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 2 12,9",
+  "part_type":"PRIX",
+  "price":"95"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 3\/4 12,9",
+  "part_type":"PRIX",
+  "price":"100"
+ },
+ {
+  "brand":"iPad Touch",
+  "model":"TOUCH IPAD PRO 5 12.9",
+  "part_type":"PRIX",
+  "price":"95"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD TAB STANDARD",
+  "part_type":"PRIX",
+  "price":"30"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD RED PAD PRO 12.1 5G",
+  "part_type":"PRIX",
+  "price":"220"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"NOK T20",
+  "part_type":"PRIX",
+  "price":"100"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"NOK T21",
+  "part_type":"PRIX",
+  "price":"160"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"HUA TAB T2 7 POUCE",
+  "part_type":"PRIX",
+  "price":"70"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"HUA TAB T1-821 8",
+  "part_type":"PRIX",
+  "price":"80"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"T3 7 POUCE",
+  "part_type":"PRIX",
+  "price":"55"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"T3 10 POUCE",
+  "part_type":"PRIX",
+  "price":"75"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD SAM A8 10,5",
+  "part_type":"PRIX",
+  "price":"80"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD SAM S6 LITE",
+  "part_type":"PRIX",
+  "price":"120"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"T875",
+  "part_type":"PRIX",
+  "price":"280"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD SAM T500\/T505",
+  "part_type":"PRIX",
+  "price":"80"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD T530",
+  "part_type":"PRIX",
+  "price":"110"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD T580\/T585",
+  "part_type":"PRIX",
+  "price":"85"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD T860",
+  "part_type":"PRIX",
+  "price":"750"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"LCD T870",
+  "part_type":"PRIX",
+  "price":"110"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"TOUCH T530",
+  "part_type":"PRIX",
+  "price":"25"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"TOUCH T860\/T865",
+  "part_type":"PRIX",
+  "price":"12"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"TOUCH T870\/T875\/T876",
+  "part_type":"PRIX",
+  "price":"12"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"VITRE TAB A9",
+  "part_type":"PRIX",
+  "price":"8"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"VITRE TAB S8",
+  "part_type":"PRIX",
+  "price":"12"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"VITRE TAB S9",
+  "part_type":"PRIX",
+  "price":"12"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"VITRE SAM S6 Lite",
+  "part_type":"PRIX",
+  "price":"8"
+ },
+ {
+  "brand":"Tablets (LCD\/Touch\/Vitre)",
+  "model":"VITRE SAM T225",
+  "part_type":"PRIX",
+  "price":"15"
+ }
+]

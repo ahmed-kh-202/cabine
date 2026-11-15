@@ -57,7 +57,7 @@ export default function AdminUsersSection({ language }: AdminUsersSectionProps) 
       setTempPassword('');
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/email-already-in-use') {
+      if (code.endsWith('already-exists') || code === 'auth/email-already-in-use') {
         setError(isAr ? 'هذا البريد مسجّل في Firebase' : 'Cet e-mail existe déjà dans Firebase');
       } else {
         setError(isAr ? 'فشلت الإضافة. حاول مرة أخرى.' : 'Échec de l\'ajout. Réessayez.');

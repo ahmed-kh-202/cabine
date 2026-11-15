@@ -57,7 +57,7 @@ export const BRAND_MODELS: Record<string, string[]> = {
 export const REPAIR_ISSUES: IssueType[] = [
   {
     id: 'screen',
-    nameAr: 'تغيير شاشة مكسورة (ضمان 6 أشهر)',
+    nameAr: 'تبديل شاشة مكسّرة (مضمون 6 شهور)',
     nameFr: 'Changement d\'écran cassé (Garantie 6 mois)',
     basePrice: 120,
     estimatedTimeAr: '1 - 2 ساعات',
@@ -66,7 +66,7 @@ export const REPAIR_ISSUES: IssueType[] = [
   },
   {
     id: 'battery',
-    nameAr: 'تغيير بطارية (تفريغ سريع)',
+    nameAr: 'تبديل بطارية (تفرّغ بسرعة)',
     nameFr: 'Remplacement de batterie',
     basePrice: 60,
     estimatedTimeAr: '30 - 60 دقيقة',
@@ -75,25 +75,25 @@ export const REPAIR_ISSUES: IssueType[] = [
   },
   {
     id: 'charging',
-    nameAr: 'إصلاح مدخل الشحن (Connecteur)',
+    nameAr: 'تصليح بلاصة الشحن (Connecteur)',
     nameFr: 'Port de charge (Connecteur)',
     basePrice: 45,
-    estimatedTimeAr: '1 ساعة',
+    estimatedTimeAr: 'ساعة واحدة',
     estimatedTimeFr: '1 Heure',
     warrantyDays: 30
   },
   {
     id: 'water_damage',
-    nameAr: 'تنظيف وإصلاح أضرار الماء',
+    nameAr: 'تنظيف وتصليح عطب الما',
     nameFr: 'Désoxydation / Dégâts d\'eau',
     basePrice: 80,
-    estimatedTimeAr: '1 - 2 أيام',
+    estimatedTimeAr: 'يوم أو 2',
     estimatedTimeFr: '1 - 2 Jours',
     warrantyDays: 30
   },
   {
     id: 'camera',
-    nameAr: 'إصلاح الكاميرا الأمامية أو الخلفية',
+    nameAr: 'تصليح الكاميرا الأمامية أو الخلفية',
     nameFr: 'Caméra Avant / Arrière',
     basePrice: 90,
     estimatedTimeAr: '1 - 2 ساعات',
@@ -102,10 +102,10 @@ export const REPAIR_ISSUES: IssueType[] = [
   },
   {
     id: 'sound',
-    nameAr: 'إصلاح الصوت (سماعة، ميكروفون)',
+    nameAr: 'تصليح الصوت (سماعة، ميكروفون)',
     nameFr: 'Haut-parleur ou Micro muet',
     basePrice: 40,
-    estimatedTimeAr: '1 ساعة',
+    estimatedTimeAr: 'ساعة واحدة',
     estimatedTimeFr: '1 Heure',
     warrantyDays: 30
   },
@@ -120,10 +120,10 @@ export const REPAIR_ISSUES: IssueType[] = [
   },
   {
     id: 'other',
-    nameAr: 'عطل آخر / فحص عام',
+    nameAr: 'عطبة أخرى / فحص عام',
     nameFr: 'Autre panne / Diagnostic général',
     basePrice: 30,
-    estimatedTimeAr: 'حسب العطل',
+    estimatedTimeAr: 'حسب العطبة',
     estimatedTimeFr: 'Selon diagnostic',
     warrantyDays: 14
   }
@@ -399,54 +399,54 @@ export const INITIAL_BOOKINGS: Booking[] = [
 
 export const FAQ_ITEMS = [
   {
-    qAr: 'كم من الوقت يستغرق إصلاح هاتفي في العادة؟',
-    qFr: 'Combien de temps prend la réparation ?',
-    aAr: 'أكثر من 85% من عمليات الصيانة (مثل استبدال الشاشة أو البطارية) تتم في أقل من ساعة واحدة (60 دقيقة) بالتمام والكمال في ورشتنا بولاية قابس. بالنسبة للأعطال المعقدة في اللوحة الأم، يستغرق الأمر من 24 إلى 48 ساعة كحد أقصى.',
-    aFr: 'Plus de 85% des réparations courantes (écran cassé, batterie usée) sont effectuées en moins d\'une heure (60 minutes) chrono dans notre atelier à Gabès. Pour les pannes de carte mère complexes, comptez 24 à 48 heures au maximum.'
+    qAr: 'بشوية يخلص تليفوني؟',
+    qFr: 'Combien de temps ça prend ?',
+    aAr: '85% من التليفونات تمشي في نفس الزيارة. أقل من 60 دقيقة. الشاشة، البطارية، بلاصة الشحن — كلو في ساعة. الأعطال الكبيرة في اللوحة الأم تاخد 24-48 ساعة كحد أقصى. وإنت في كل لحظة تعرف وين وصل شغلك.',
+    aFr: '85% des téléphones repartent le jour même. Moins de 60 minutes. Écran, batterie, connecteur — tout en une heure. Les pannes carte mère complexes prennent 24 à 48 heures maximum. Et vous suivez chaque étape en temps réel.'
   },
   {
-    qAr: 'ماذا يحدث إذا تبيّن أن هاتفي غير قابل للإصلاح؟',
+    qAr: 'وإذا طلع تليفوني ما ينصلحش؟',
     qFr: 'Et si mon téléphone n\'est pas réparable ?',
-    aAr: 'شعارنا الدائم هو: "لا إصلاح، لا رسوم!". الفحص الأولي وتشخيص العطل مجاني تماماً 100%. إذا تبين للفريق الهندسي أن الهاتف تالف بالكامل وغير قابل للإصلاح، فلن تلتزم بدفع أي مليم، وتسترجع جهازك فوراً.',
-    aFr: 'Chez Cabine Repair, nous appliquons la règle stricte du "Pas de réparation, pas de frais !". Le diagnostic initial est 100% gratuit. Si l\'appareil s\'avère techniquement irréparable, vous récupérez votre mobile sans payer le moindre millime.'
+    aAr: 'لا إصلاح، لا رسوم. النقطة. الفحص والتشخيص ببلاش 100%. وإذا طلع الجهاز تالف بالكامل، تاخد تليفونك وتمشي بلا ما تدفع مليم. ما فيش كلمة "ياسمعو". ما فيش "مصروف فتح".',
+    aFr: 'Pas de réparation, pas de frais. Point final. Le diagnostic est 100% gratuit. Si l\'appareil est irréparable, vous repartez avec votre téléphone sans payer le moindre millime. Pas de "frais d\'ouverture". Pas de surprises.'
   },
   {
-    qAr: 'ماذا لو لم أكن راضياً تماماً عن الإصلاح أو واجهت مشكلة لاحقاً؟',
-    qFr: 'Et si je ne suis pas satisfait ou si un problème survient ?',
-    aAr: 'رضاك هو أولويتنا القصوى! نوفر لك ضماناً كتابياً معتمداً وموثقاً يصل إلى 6 أشهر كاملة على الشاشات و90 يوماً على البطاريات. إذا واجهت أي مشكلة بعد الاستلام، نقوم بفحص جهازك وإصلاحه بأولوية قصوى ومجاناً، أو استرداد أموالك كاملة.',
-    aFr: 'Votre satisfaction est garantie par contrat ! Tous nos écrans sont garantis 6 mois et nos batteries 90 jours. En cas de moindre anomalie après réparation, nous reprenons votre appareil en priorité absolue et gratuitement, ou nous vous remboursons intégralement.'
+    qAr: 'وإذا ما عجبنيش النتيجة؟',
+    qFr: 'Et si je ne suis pas satisfait ?',
+    aAr: 'نرجعلك مصاريك. كاملة. بلا أسئلة. مضمون 6 شهور على كل شاشة و90 يوم على كل بطارية. وإذا صار أي مشكل بعد الاستلام، نعتاو ليك بالأول ونصّلحو ببلاش. ولا نردّولك فلوسك. إنت اللي تختار.',
+    aFr: 'On vous rembourse. Intégralement. Sans poser de questions. Garantie écrite 6 mois sur chaque écran, 90 jours sur chaque batterie. Le moindre problème après réparation ? Priorité absolue, réparation offerte, ou remboursement. C\'est vous qui choisissez.'
   },
   {
-    qAr: 'كيف تضمنون جودة وأصلية قطع الغيار المستعملة؟',
-    qFr: 'Comment puis-je être sûr de la qualité des pièces ?',
-    aAr: 'نحن نتعامل حصرياً مع مزودي قطع غيار معتمدين ومصنعين رسميين. نضمن لك شاشات أوليد (OLED) أصلية، وبطاريات عالية الكثافة مطابقة للمواصفات المصنعية بنسبة 100%. لك الحق الكامل في معاينة القطعة الجديدة وفحص الختم والباركود الخاص بها قبل التركيب.',
-    aFr: 'Nous utilisons uniquement des pièces détachées certifiées d\'origine ou de grade Premium (écrans OLED haute fidélité, batteries haute densité). Vous disposez d\'un droit de regard complet pour inspecter la pièce et sa certification d\'authenticité avant son montage.'
+    qAr: 'القطع اللي تستعملوها أصلية؟',
+    qFr: 'Les pièces sont-elles d\'origine ?',
+    aAr: 'نعم. شاشات OLED أصلية. بطاريات عالية الكثافة مطابقة للمواصفات المصنعية 100%. ومو لازم تصدّقنا بالكلام: عندك الحق تشوف القطعة، تفحص الختم، وتقرأ الباركود قبل ما نركبوها. وإذا ما عجبكش، نوقفو الشغل.',
+    aFr: 'Oui. Écrans OLED d\'origine. Batteries haute densité aux spécifications constructeur 100%. Et vous n\'avez pas à nous croire sur parole : vous inspectez la pièce, vérifiez le sceau et le code-barres AVANT le montage. Si ça ne vous convient pas, on arrête.'
   }
 ];
 
 export const TESTIMONIALS = [
   {
     name: 'رياض العياري',
-    roleAr: 'حريف من أريانة',
-    roleFr: 'Client de l\'Ariana',
+    roleAr: 'أريانة · iPhone 13',
+    roleFr: 'Ariana · iPhone 13',
     stars: 5,
-    commentAr: 'خدمة سريعة واحترافية للغاية! قمت بتغيير شاشة iPhone 13 في أقل من ساعة وبسعر منافس جداً مقارنة بالمحلات الأخرى. أنصح بهم بشدة.',
-    commentFr: 'Service rapide et très professionnel ! J\'ai changé l\'écran de mon iPhone 13 en moins d\'une heure à un prix très compétitif. Je recommande vivement.'
+    commentAr: 'الشاشة تبدّلت في 45 دقيقة. سئلت في 3 محلات أخرى: ما عطانيليا ولا واحد نفس السوم. والفرق؟ هنا شفت القطعة قدّامي قبل ما يركبوها.',
+    commentFr: 'Écran changé en 45 minutes. J\'ai demandé 3 autres boutiques : personne au même prix. La différence ? Ici, j\'ai vu la pièce avant le montage.'
   },
   {
     name: 'نهال الماجري',
-    roleAr: 'حريفة من سوسة',
-    roleFr: 'Cliente de Sousse',
+    roleAr: 'سوسة · Galaxy A54',
+    roleFr: 'Sousse · Galaxy A54',
     stars: 5,
-    commentAr: 'ميزة تتبع الهاتف بالرمز رائعة جداً، كنت أعرف متى تم فحص الهاتف ومتى جهز للاستلام. والبطارية الجديدة تعمل بشكل ممتاز الآن.',
-    commentFr: 'Le suivi en ligne avec le code est génial ! Je savais exactement quand mon téléphone a été diagnostiqué et réparé. La nouvelle batterie marche parfaitement.'
+    commentAr: 'البطارية كانت تخلص في ساعتين. دوالي 3 أيام كاملة على شحنة وحدة. والأحسن؟ كنت نشوف في التليفون متاعي كل ما الفني يبدل حالة. بلا ما نكلم حتى حد.',
+    commentFr: 'La batterie tenait 2 heures. Maintenant 3 jours pleins sur une charge. Et le meilleur : je voyais chaque changement de statut sur mon téléphone. Sans appeler personne.'
   },
   {
     name: 'يسين الشاهد',
-    roleAr: 'حريف من صفاقس',
-    roleFr: 'Client de Sfax',
+    roleAr: 'صفاقس · Galaxy',
+    roleFr: 'Sfax · Galaxy',
     stars: 4,
-    commentAr: 'صلحت عندهم هاتف جالاكسي طاح في الماء. العملية خذات يومين والحمد لله تليفوني رجع يخدم كأنه جديد وبسعر معقول برشة.',
-    commentFr: 'Téléphone Galaxy réparé suite à une chute dans l\'eau. Ça a pris deux jours et mon téléphone fonctionne à nouveau comme neuf. Prix très raisonnable.'
+    commentAr: 'طاح في البحر. كل المحلات قالويليا "نساو". هنا قالويليا "نجرّبو". خذات يومين. رجع يخدم. وبسوم معقول برشة.',
+    commentFr: 'Tombé dans la mer. Tout le monde m\'a dit "c\'est fini". Ici on m\'a dit "on essaie". 2 jours plus tard, il marche. Prix très raisonnable.'
   }
 ];

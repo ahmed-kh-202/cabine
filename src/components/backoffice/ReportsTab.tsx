@@ -2,13 +2,15 @@
  * ReportsTab — Analytics, revenue charts, monthly summary, PDF print
  */
 import React, { useMemo, useState } from 'react';
-import { BarChart3, TrendingUp, DollarSign, Wrench, Printer, Calendar, Award } from 'lucide-react';
+import { BarChart3, TrendingUp, DollarSign, Wrench, Printer, Award, Archive, Loader2, Download } from 'lucide-react';
 import { Booking, Language, Technician } from '../../types';
 import { REPAIR_ISSUES, TUNISIAN_GOVERNORATES } from '../../data';
 
 interface ReportsTabProps {
   language: Language;
   bookings: Booking[];
+  historyBookings: Booking[];
+  loadHistoryBookings: (from: Date, to: Date) => Promise<void>;
   technicians: Technician[];
 }
 
@@ -84,9 +86,25 @@ function DonutSmall({ data }: { data: { label: string; value: number; color: str
   );
 }
 
-export default function ReportsTab({ language, bookings, technicians }: ReportsTabProps) {
+export default function ReportsTab({ language, bookings, historyBookings, loadHistoryBookings, technicians }: ReportsTabProps) {
   const isAr = language === 'ar';
   const [period, setPeriod] = useState<'7' | '30' | '90'>('30');
+
+  // History section state
+  const today = new Date().toISOString().split('T')[0];
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
+  const [histFrom, setHistFrom] = useState(thirtyDaysAgo);
+  const [histTo, setHistTo] = useState(today);
+  const [histLoading, setHistLoading] = useState(false);
+
+  const handleLoadHistory = async () => {
+    setHistLoading(true);
+    try {
+      await loadHistoryBookings(new Date(histFrom), new Date(histTo + 'T23:59:59'));
+    } finally {
+      setHistLoading(false);
+    }
+  };
 
   const data = useMemo(() => {
     const days = parseInt(period);
@@ -160,6 +178,21 @@ export default function ReportsTab({ language, bookings, technicians }: ReportsT
           <button onClick={() => window.print()}
             className="px-3 py-1.5 rounded-xl text-[11px] font-bold border border-slate-800 bg-slate-950 text-slate-400 hover:text-white hover:border-slate-600 transition cursor-pointer flex items-center gap-1">
             <Printer className="w-3.5 h-3.5" />{isAr ? 'طباعة' : 'Imprimer'}
+          </button>
+          <button onClick={() => {
+            const headers = ['ID','Date','Client','Telephone','Marque','Modele','Probleme','Statut','Technicien','Prix est.','Prix reel'];
+            const rows = bookings.map(b => {
+              const tech = technicians.find(t => t.id === b.technicianId);
+              return [b.id, b.preferredDate, b.customerName, b.customerPhone, b.phoneBrand, b.phoneModel, b.issueType, b.status, tech ? (tech.nameFr || tech.name) : '', b.estimatedPrice, b.actualPrice ?? ''];
+            });
+            const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `rapport-${new Date().toISOString().split('T')[0]}.csv`; a.click();
+            URL.revokeObjectURL(url);
+          }}
+            className="px-3 py-1.5 rounded-xl text-[11px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer flex items-center gap-1">
+            <Download className="w-3.5 h-3.5" />{isAr ? 'تصدير CSV' : 'Exporter CSV'}
           </button>
         </div>
       </div>
@@ -250,6 +283,88 @@ export default function ReportsTab({ language, bookings, technicians }: ReportsT
             </div>
           )}
         </div>
+      </div>
+
+      {/* ── History — archived / completed repairs ── */}
+      <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between flex-wrap gap-3">
+          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <Archive className="w-4 h-4 text-slate-400" />
+            {isAr ? 'سجل الإصلاحات (مسلّمة / ملغاة)' : 'Historique (Livrées / Annulées)'}
+          </h3>
+          <div className="flex items-center gap-2 flex-wrap">
+            <input
+              type="date"
+              value={histFrom}
+              max={histTo}
+              onChange={e => setHistFrom(e.target.value)}
+              className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            />
+            <span className="text-slate-500 text-xs">→</span>
+            <input
+              type="date"
+              value={histTo}
+              min={histFrom}
+              onChange={e => setHistTo(e.target.value)}
+              className="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            />
+            <button
+              onClick={handleLoadHistory}
+              disabled={histLoading}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
+            >
+              {histLoading
+                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                : <Archive className="w-3.5 h-3.5" />}
+              {isAr ? 'تحميل السجل' : 'Charger'}
+            </button>
+          </div>
+        </div>
+
+        {historyBookings.length === 0 ? (
+          <p className="text-slate-600 text-xs text-center py-8">
+            {isAr
+              ? 'اختر فترة زمنية واضغط «تحميل السجل»'
+              : 'Choisissez une période et cliquez «Charger»'}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px]">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-start font-bold">{isAr ? 'الرمز' : 'Code'}</th>
+                  <th className="px-4 py-2 text-start font-bold">{isAr ? 'الحريف' : 'Client'}</th>
+                  <th className="px-4 py-2 text-start font-bold">{isAr ? 'الجهاز' : 'Appareil'}</th>
+                  <th className="px-4 py-2 text-start font-bold">{isAr ? 'الحالة' : 'Statut'}</th>
+                  <th className="px-4 py-2 text-start font-bold">{isAr ? 'السعر' : 'Prix'}</th>
+                  <th className="px-4 py-2 text-start font-bold">{isAr ? 'التاريخ' : 'Date'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyBookings.map(b => (
+                  <tr key={b.id} className="border-b border-slate-800/60 hover:bg-slate-900/40 transition">
+                    <td className="px-4 py-2 font-mono text-slate-400">{b.id.slice(0, 8)}</td>
+                    <td className="px-4 py-2 text-slate-300 font-bold">{b.customerName}</td>
+                    <td className="px-4 py-2 text-slate-400">{b.phoneBrand} {b.phoneModel}</td>
+                    <td className="px-4 py-2">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        b.status === 'delivered'
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : 'bg-red-500/15 text-red-400'
+                      }`}>
+                        {b.status === 'delivered'
+                          ? (isAr ? 'مسلّم' : 'Livré')
+                          : (isAr ? 'ملغى' : 'Annulé')}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 font-mono text-amber-400">{b.actualPrice ?? b.estimatedPrice} د.ت</td>
+                    <td className="px-4 py-2 text-slate-500">{b.createdAt.slice(0, 10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Phone, 
@@ -23,11 +23,24 @@ import {
   Calendar,
   DollarSign,
   User,
-  ExternalLink
+  ExternalLink,
+  Menu,
+  X,
+  ArrowUp,
+  Zap,
+  Battery,
+  Droplets,
+  Camera,
+  Volume2,
+  Cpu,
+  Sun,
+  Moon
 } from 'lucide-react';
-import CabineLogo from './CabineLogo';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import { Booking, Language, RepairStatus } from '../types';
 import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES, FAQ_ITEMS, TESTIMONIALS } from '../data';
+import { useTheme } from '../contexts/ThemeContext';
+import { usePricesStore } from '../store/pricesStore';
 
 interface FrontOfficeProps {
   language: Language;
@@ -37,11 +50,32 @@ interface FrontOfficeProps {
 }
 
 const TIME_SLOTS = [
-  { id: '09:00 - 11:00', labelAr: 'صباحاً', labelFr: 'Matin' },
+  { id: '09:00 - 11:00', labelAr: 'الضحوة', labelFr: 'Matin' },
   { id: '11:00 - 13:00', labelAr: 'الظهر', labelFr: 'Midi' },
-  { id: '14:00 - 16:00', labelAr: 'بعد الظهر', labelFr: 'Après-midi' },
-  { id: '16:00 - 18:00', labelAr: 'المساء', labelFr: 'Soir' },
+  { id: '14:00 - 16:00', labelAr: 'بعد الضهر', labelFr: 'Après-midi' },
+  { id: '16:00 - 18:00', labelAr: 'العشية', labelFr: 'Soir' },
 ];
+
+const WIZARD_STEPS = [
+  { num: 1, ar: 'تليفونك', fr: 'Appareil' },
+  { num: 2, ar: 'العطبة', fr: 'Panne' },
+  { num: 3, ar: 'الميعاد', fr: 'Rendez-vous' },
+  { num: 4, ar: 'خلاص!', fr: 'OK!' },
+];
+
+const getIssueIcon = (issueId: string, selected: boolean) => {
+  const cls = `w-6 h-6 ${selected ? '' : 'opacity-80'}`;
+  switch (issueId) {
+    case 'screen': return <Smartphone className={`${cls} text-blue-400`} />;
+    case 'battery': return <Battery className={`${cls} text-amber-500`} />;
+    case 'charging': return <Zap className={`${cls} text-emerald-500`} />;
+    case 'water_damage': return <Droplets className={`${cls} text-cyan-500`} />;
+    case 'camera': return <Camera className={`${cls} text-red-400`} />;
+    case 'sound': return <Volume2 className={`${cls} text-purple-400`} />;
+    case 'software': return <Cpu className={`${cls} text-pink-400`} />;
+    default: return <HelpCircle className={`${cls} text-slate-400`} />;
+  }
+};
 
 const getSmartDefaultDate = () => {
   const now = new Date();
@@ -56,6 +90,8 @@ const getSmartDefaultDate = () => {
 };
 
 export default function FrontOffice({ language, onBookingCreated, bookings, onNavigateToAdmin }: FrontOfficeProps) {
+  const { theme, toggleTheme } = useTheme();
+  const { getPriceForIssue } = usePricesStore();
   // Wizard booking state
   const [step, setStep] = useState<number>(() => {
     const saved = localStorage.getItem('cabine_step');
@@ -120,6 +156,21 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
   // Created booking receipt state
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
 
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [showStickyCta, setShowStickyCta] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setShowScrollTop(y > 400);
+      setShowStickyCta(y > 600 && step < 4);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [step]);
+
   // Check how many bookings are scheduled for a specific date and slot
   const getSlotAvailability = (dateStr: string, slotId: string) => {
     const maxCapacity = 2; // Number of technicians/workers
@@ -162,8 +213,8 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
     const brandName = selectedBrand;
     const modelName = selectedBrand === 'Other' ? 'Custom Device' : (selectedModel === 'Other' ? customModel : selectedModel);
-    const issueObj = REPAIR_ISSUES.find(issue => issue.id === selectedIssue);
-    const baseEstPrice = issueObj ? issueObj.basePrice : 40;
+    // Use admin-configured price from Firestore (falls back to default if unavailable)
+    const baseEstPrice = getPriceForIssue(selectedIssue) || 40;
 
     // Adjust price slightly based on phone class
     let premiumFactor = 1.0;
@@ -199,7 +250,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         {
           status: 'pending',
           timestamp: new Date().toISOString(),
-          note: language === 'ar' ? 'تم تسجيل حجز صيانة الهاتف بنجاح.' : 'Réservation de réparation enregistrée avec succès.'
+          note: language === 'ar' ? 'الحجز تحجّز. ميعادك مسجّل.' : 'Réservation de réparation enregistrée avec succès.'
         }
       ]
     };
@@ -227,7 +278,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
       setTrackedBooking(null);
       setTrackError(
         language === 'ar' 
-          ? 'عذراً، لم نجد أي طلب بهذا الرمز. يرجى التثبت من الرمز وإعادة المحاولة (مثال: FIX-TN-38910).'
+          ? 'نسامح، ما لقيناش طلب بهالكود. تثبّت من الكود وعوّدها (مثال: FIX-TN-38910).'
           : 'Désolé, aucun dossier trouvé avec ce code. Veuillez vérifier (ex: FIX-TN-38910).'
       );
     }
@@ -236,50 +287,50 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
   const getStatusDetails = (status: RepairStatus) => {
     const statusMap = {
       pending: {
-        labelAr: 'تم التلقي',
+        labelAr: 'طلبك وصل',
         labelFr: 'Reçu',
         color: 'bg-amber-100 text-amber-800 border-amber-300',
-        descAr: 'طلبك قيد المراجعة لتأكيد الموعد.',
+        descAr: 'سجّلنا ميعادك. نتثبّتو في البلاصة ونكلموك.',
         descFr: 'Votre demande est en cours de validation.',
         percent: 20
       },
       diagnosing: {
-        labelAr: 'قيد التشخيص',
+        labelAr: 'في التشخيص',
         labelFr: 'Diagnostic',
         color: 'bg-blue-100 text-blue-800 border-blue-300',
-        descAr: 'الفني يفحص الهاتف لتحديد الخلل بدقة.',
+        descAr: 'الفني فتح تليفونك وينقّر على العطب وين بالضبط.',
         descFr: 'Le technicien inspecte votre téléphone.',
         percent: 45
       },
       repairing: {
-        labelAr: 'جاري الإصلاح',
+        labelAr: 'في التصليح',
         labelFr: 'En Réparation',
         color: 'bg-purple-100 text-purple-800 border-purple-300',
-        descAr: 'نقوم حالياً باستبدال القطع التالفة وصيانة الهاتف.',
+        descAr: 'الفني شادي على تليفونك، يبدّل القطع العاطبة.',
         descFr: 'Nous remplaçons actuellement les pièces défectueuses.',
         percent: 70
       },
       ready: {
-        labelAr: 'جاهز للاستلام',
+        labelAr: 'جاهز',
         labelFr: 'Prêt',
         color: 'bg-green-100 text-green-800 border-green-300',
-        descAr: 'هاتفك جاهز ومصلح! يمكنك القدوم لتسلمه.',
+        descAr: 'تليفونك تصلّح وجاهز. أجي خذو.',
         descFr: 'Votre appareil est réparé ! Vous pouvez venir le récupérer.',
         percent: 90
       },
       delivered: {
-        labelAr: 'تم التسليم',
+        labelAr: 'تسلّمو',
         labelFr: 'Livré',
         color: 'bg-gray-100 text-gray-800 border-gray-300',
-        descAr: 'تم تسليم الهاتف بنجاح مع تقديم الضمان.',
+        descAr: 'الحريف تسلّم تليفونو مع الضمان المكتوب.',
         descFr: 'Appareil récupéré par le client avec garantie.',
         percent: 100
       },
       cancelled: {
-        labelAr: 'ملغى',
+        labelAr: 'ملغّى',
         labelFr: 'Annulé',
         color: 'bg-red-100 text-red-800 border-red-300',
-        descAr: 'تم إلغاء الطلب بناءً على رغبة الحريف أو لعدم توفر قطع الغيار.',
+        descAr: 'الطلب تلغّى — إمّا حسب رغبة الحريف أو ما لقيناش القطعة.',
         descFr: 'La commande a été annulée.',
         percent: 0
       }
@@ -304,43 +355,130 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={`min-h-screen front-office ${theme === 'light' ? 'theme-light bg-slate-50 text-slate-900' : 'theme-dark bg-slate-950 text-slate-100'}`} data-theme={theme} dir={language === 'ar' ? 'rtl' : 'ltr'}>
       {/* Promo Banner / Tunisian Flag Theme Accent */}
-      <div className="bg-red-600 text-white py-2 px-4 text-center text-xs font-bold tracking-wider flex items-center justify-center gap-2">
-        <span className="inline-block w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
-        <span>
-          {language === 'ar' 
-            ? '🇹🇳 الانطلاق الرسمي والحصري بولاية قابس - وبضمان 6 أشهر كاملة على الشاشات!'
-            : '🇹🇳 Lancement officiel à Gabès - Garantie exclusive de 6 mois sur les Écrans !'}
+      <div className="relative overflow-hidden bg-gradient-to-r from-red-700 via-red-600 to-red-700 text-white py-2.5 px-4 text-center text-xs font-bold tracking-wide flex items-center justify-center gap-2">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.15),transparent_60%)]" />
+        <span className="relative inline-flex h-2 w-2 shrink-0 animate-pulse rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.9)]" />
+        <Sparkles className="relative h-3.5 w-3.5 shrink-0 text-yellow-200" />
+        <span className="relative">
+          {language === 'ar'
+            ? 'شاشة مكسّرة؟ نصّلحها في 60 دقيقة — وإلاّ ما تدفعش مليم. بقاو 2 بلايص بس اليوم.'
+            : 'Écran cassé ? Réparé en 60 minutes — ou c\'est gratuit. Plus que 2 créneaux aujourd\'hui.'}
         </span>
       </div>
 
       {/* Hero Header */}
-      <header className="relative overflow-hidden bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 text-white pb-32 pt-6">
+      <header className="relative overflow-hidden mesh-bg bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 text-white pb-32 pt-6">
+        {/* Ambient grid */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 grid-overlay opacity-60" />
+
         {/* Transparent Brand Navbar */}
-        <div className="border-b border-slate-800/60 backdrop-blur-md bg-slate-950/20 mb-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CabineLogo variant="horizontal" size="md" textColor="text-white" />
-            </div>
-            
-            <div className="flex items-center gap-4">
-              <a 
-                href="tel:+21655123456" 
-                className="hidden sm:flex items-center gap-2 bg-slate-800/40 hover:bg-slate-800/80 transition px-4 py-2 rounded-xl text-xs font-bold border border-slate-800"
+        <div className="relative border-b border-white/5 backdrop-blur-xl bg-slate-950/40 mb-8 sticky top-0 z-40">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/60 to-transparent" />
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+            <a href="#" className="group flex items-center gap-2.5">
+              <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_4px_18px_-6px_rgba(0,130,230,0.7)] ring-1 ring-blue-500/20 transition group-hover:scale-105">
+                <img src="/cabine-logo.png" alt="CABINE" className="h-full w-full object-cover" style={{ objectPosition: 'center 22%' }} />
+              </div>
+              <div className="hidden flex-col sm:flex">
+                <span className="text-sm font-black tracking-[0.2em] text-white">CABINE</span>
+                <span className="text-[9px] font-semibold uppercase tracking-widest text-blue-300/80">
+                  {language === 'ar' ? 'تصليح التليفونات · قابس' : 'Réparation · Gabès'}
+                </span>
+              </div>
+            </a>
+
+            <div className="hidden items-center gap-2 sm:flex">
+              <a
+                href="tel:+21655123456"
+                className="flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.03] px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-white"
               >
-                <Phone className="w-4 h-4 text-blue-400" />
-                <span>{language === 'ar' ? 'كلم كابين ريبير: 55 123 456' : 'Tél Cabine: +216 55 123 456'}</span>
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
+                  <Phone className="relative h-4 w-4 text-blue-400" />
+                </span>
+                <span>{language === 'ar' ? 'كلم كابين: 55 123 456' : 'Tél Cabine: +216 55 123 456'}</span>
               </a>
-              
-              <a 
-                href="#booking-section" 
-                className="bg-blue-600 hover:bg-blue-700 transition px-5 py-2 rounded-xl text-xs font-bold text-white shadow-lg shadow-blue-500/20"
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={language === 'ar' ? (theme === 'dark' ? 'نقّل على النهاري' : 'نقّل على الليلي') : (theme === 'dark' ? 'Mode clair' : 'Mode sombre')}
+                title={language === 'ar' ? (theme === 'dark' ? 'النهاري' : 'الليلي') : (theme === 'dark' ? 'Mode clair' : 'Mode sombre')}
+                className="rounded-full border border-white/5 bg-white/[0.03] p-2 text-slate-300 transition hover:border-white/10 hover:bg-white/10 hover:text-white cursor-pointer"
               >
-                {language === 'ar' ? 'قص موعد توا' : 'Prendre Rendez-vous'}
+                {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-blue-400" />}
+              </button>
+
+              <a
+                href="#booking-section"
+                className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
+              >
+                {language === 'ar' ? 'احجز حالا' : 'Prendre RDV'}
+                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </a>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(v => !v)}
+              className="sm:hidden p-2 rounded-xl border border-slate-800 bg-slate-900/60 text-slate-300 hover:text-white cursor-pointer transition"
+              aria-label={language === 'ar' ? 'القائمة' : 'Menu'}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
+
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="sm:hidden border-t border-slate-800/60 overflow-hidden"
+              >
+                <div className="px-4 py-4 space-y-3">
+                  <a
+                    href="tel:+21655123456"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-sm font-bold"
+                  >
+                    <Phone className="w-4 h-4 text-blue-400 shrink-0" />
+                    <span>+216 55 123 456</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => { toggleTheme(); setMobileMenuOpen(false); }}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-800 bg-slate-900/60 text-sm font-bold text-slate-300 hover:text-white transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-blue-400" />}
+                      <span>{language === 'ar' ? (theme === 'dark' ? 'نقّل على النهاري' : 'نقّل على الليلي') : (theme === 'dark' ? 'Mode clair' : 'Mode sombre')}</span>
+                    </span>
+                    <span className="text-[10px] text-slate-500 uppercase font-mono">{theme}</span>
+                  </button>
+
+                  <a
+                    href="#booking-section"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block text-center btn-primary py-3 text-sm"
+                  >
+                    {language === 'ar' ? 'احجز توا' : 'Réserver maintenant'}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => { setMobileMenuOpen(false); onNavigateToAdmin(); }}
+                    className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-800 text-slate-400 text-sm font-bold cursor-pointer hover:text-white transition"
+                  >
+                    <Settings className="w-4 h-4" />
+                    {language === 'ar' ? 'دخول الورشة' : 'Espace Atelier'}
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Background design elements */}
@@ -360,7 +498,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               >
                 <Wrench className="w-3.5 h-3.5 text-blue-400" />
                 <span>
-                  {language === 'ar' ? 'صلّح تليفونك في ساعة مع ضمان كابين' : 'Réparation rapide certifiée en 60 minutes'}
+                  {language === 'ar' ? '85% من التليفونات تمشي في نفس الزيارة' : '85% des téléphones repartent en 60 minutes'}
                 </span>
               </motion.div>
 
@@ -372,11 +510,11 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               >
                 {language === 'ar' ? (
                   <>
-                    تليفونك يرجع جديد <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-500">في أمان</span> وبضمان 6 أشهر!
+                    تليفونك يرجع كي طالع من الكاتالوج. <span className="text-brand-gradient">في 60 دقيقة.</span> مضمون 6 شهور. وإلاّ ننرجعلك مصاريك.
                   </>
                 ) : (
                   <>
-                    Votre mobile réparé en toute <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-500">sécurité</span> & Garanti 6 mois !
+                    Votre téléphone revient comme neuf. <span className="text-brand-gradient">En 60 minutes.</span> Garanti 6 mois. Ou remboursé.
                   </>
                 )}
               </motion.h1>
@@ -387,9 +525,9 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed"
               >
-                {language === 'ar' 
-                  ? 'منصة Cabine Repair توفرلك أحسن تجربة تصليح تليفونات في تونس. أحجز موعدك توا بالدقيقة والساعة، وأعرف السوم التقريبي مسبقاً، وتبع تليفونك خطوة بخطوة في الورشة بوضوح وشفافية تامة.'
-                  : 'Cabine Repair révolutionne la réparation de smartphones en Tunisie. Réservez votre créneau en ligne, découvrez votre devis estimatif instantanément, et suivez l\'état d\'avancement en temps réel.'}
+                {language === 'ar'
+                  ? 'احجز في 60 ثانية. تعرف السوم قبل ما تخرج من دارك. تتبّع كل دقيقة. بلا ما تعيّط لحد. بلا لفاف.'
+                  : 'Réservez en 60 secondes. Connaissez le prix avant de sortir de chez vous. Suivez chaque minute. Zéro appel. Zéro surprise.'}
               </motion.p>
 
               {/* Badges */}
@@ -399,167 +537,196 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                 transition={{ duration: 0.5, delay: 0.3 }}
                 className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4"
               >
-                <div className="flex items-center gap-3 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800">
-                  <ShieldCheck className="w-8 h-8 text-emerald-400 shrink-0" />
+                <div className="glass-card card-hover flex items-center gap-3 rounded-2xl p-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/20">
+                    <ShieldCheck className="h-6 w-6 text-emerald-400" />
+                  </span>
                   <div>
-                    <h3 className="font-bold text-xs text-white">{language === 'ar' ? 'ضمان شاشة 6 أشهر' : 'Garantie Écran 6 Mois'}</h3>
-                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'ضمان رسمي حقيقي' : 'Garantie exclusive'}</p>
+                    <h3 className="text-xs font-bold text-white">{language === 'ar' ? 'مضمون 6 شهور. مكتوب.' : 'Garantie 6 mois. Écrite.'}</h3>
+                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'على كل شاشة. بلا إلاّ ولا لكن.' : 'Sur chaque écran. Sans exception.'}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800">
-                  <Clock className="w-8 h-8 text-blue-400 shrink-0" />
+                <div className="glass-card card-hover flex items-center gap-3 rounded-2xl p-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 ring-1 ring-inset ring-blue-400/20">
+                    <Clock className="h-6 w-6 text-blue-400" />
+                  </span>
                   <div>
-                    <h3 className="font-bold text-xs text-white">{language === 'ar' ? 'سرعة تصليح قصوى' : 'Service Express'}</h3>
-                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'في أقل من ساعة' : 'Généralement sous 1h'}</p>
+                    <h3 className="text-xs font-bold text-white">{language === 'ar' ? '60 دقيقة. وبس.' : '60 minutes. Point.'}</h3>
+                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'أغلب التليفونات تمشي في نفس النهار.' : 'La plupart repartent le jour même.'}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800 col-span-2 sm:col-span-1">
-                  <MapPin className="w-8 h-8 text-red-500 shrink-0" />
+                <div className="glass-card card-hover col-span-2 flex items-center gap-3 rounded-2xl p-3.5 sm:col-span-1">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/15 ring-1 ring-inset ring-red-400/20">
+                    <MapPin className="h-6 w-6 text-red-400" />
+                  </span>
                   <div>
-                    <h3 className="font-bold text-xs text-white">{language === 'ar' ? 'حالياً في قابس فقط' : 'Uniquement à Gabès'}</h3>
-                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'انطلاقة جهوية متميزة' : 'Lancement régional'}</p>
+                    <h3 className="text-xs font-bold text-white">{language === 'ar' ? 'قابس وبس. حالا.' : 'Gabès seulement. Pour l\'instant.'}</h3>
+                    <p className="text-[10px] text-slate-400">{language === 'ar' ? 'قبل ما نوسّعو ونعلو الأسعار.' : 'Avant qu\'on s\'agrandisse et qu\'on augmente.'}</p>
                   </div>
                 </div>
               </motion.div>
 
               {/* Live counter & Admin Link */}
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>{language === 'ar' ? `${bookings.length + 84} تليفون مصلّح بولاية قابس هذا الشهر` : `${bookings.length + 84} smartphones réparés à Gabès ce mois`}</span>
+              <div className="flex flex-wrap items-center gap-2 pt-4 text-xs">
+                <div className="chip chip-emerald">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                  <span className="normal-case tracking-normal">
+                    {language === 'ar' ? `${bookings.length + 84} تليفون تصلّح في قابس هذا الشهر` : `${bookings.length + 84} smartphones réparés à Gabès ce mois`}
+                  </span>
                 </div>
                 <button
                   onClick={onNavigateToAdmin}
-                  className="text-blue-400 hover:text-blue-300 font-medium underline inline-flex items-center gap-1 cursor-pointer transition"
+                  className="chip chip-neutral normal-case tracking-normal transition hover:border-blue-400/40 hover:bg-blue-500/10 hover:text-blue-300 cursor-pointer"
                 >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>{language === 'ar' ? 'دخول الورشة الفنية (الإدارة)' : 'Espace Technique'}</span>
+                  <Settings className="h-3 w-3" />
+                  <span>{language === 'ar' ? 'دخول الورشة' : 'Espace Technique'}</span>
                 </button>
               </div>
 
               {/* Real-Time Live Slots Availability Preview */}
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.4 }}
-                className="bg-slate-900/50 p-5 rounded-2xl border border-slate-800/80 space-y-3 mt-4"
+                className="glass-card mt-4 space-y-3 rounded-2xl p-5"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                    <Calendar className="w-4 h-4 text-blue-400 animate-pulse" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                    <span className="section-title-icon h-7 w-7">
+                      <Calendar className="h-3.5 w-3.5" />
+                    </span>
                     <span>
-                      {language === 'ar' 
-                        ? 'الفرص المتاحة اليوم وغداً في ورشتنا بقابس:' 
-                        : 'Créneaux de réparation disponibles (Aujourd\'hui/Demain) :'}
+                      {language === 'ar'
+                        ? 'الفنيين متاعنا 2 وبس. بقاو شوية بلايص اليوم:'
+                        : 'On a 2 techniciens. Voici ce qui reste aujourd\'hui :'}
                     </span>
                   </div>
-                  <span className="text-[10px] bg-red-950/40 border border-red-900/50 text-red-400 px-2.5 py-0.5 rounded-full font-bold animate-pulse">
-                    {language === 'ar' ? 'بقات كعبات !' : 'Places limitées'}
+                  <span className="chip chip-red">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]" />
+                    {language === 'ar' ? 'الطلب عالي. ربّح وقتك.' : 'Forte demande. Réservez vite.'}
                   </span>
                 </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {TIME_SLOTS.map((slot) => {
                     const avail = getSlotAvailability(getSmartDefaultDate(), slot.id);
                     return (
                       <button
                         key={slot.id}
                         onClick={() => handleSelectSlotFromHero(slot.id)}
-                        className={`p-2.5 rounded-xl text-center border transition-all cursor-pointer flex flex-col justify-between h-[68px] ${
+                        className={`group relative flex h-[72px] flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-center transition-all cursor-pointer ${
                           avail.isFull
-                            ? 'bg-red-950/10 border-red-900/30 text-slate-500 cursor-not-allowed opacity-50'
+                            ? 'cursor-not-allowed border-red-900/30 bg-red-950/10 opacity-50'
                             : avail.remaining === 1
-                              ? 'bg-amber-950/35 border-amber-800/60 hover:border-amber-600 hover:bg-amber-950/60 text-slate-200 ring-1 ring-amber-500/20'
-                              : 'bg-slate-950/50 border-slate-800 hover:border-blue-500 hover:bg-slate-900/80 text-slate-200'
+                              ? 'border-amber-500/40 bg-amber-500/10 text-slate-100 ring-1 ring-amber-500/20 hover:border-amber-400 hover:bg-amber-500/15'
+                              : 'border-white/10 bg-slate-950/50 text-slate-200 hover:border-blue-400/40 hover:bg-blue-500/10'
                         }`}
                         disabled={avail.isFull}
                       >
-                        <span className="font-mono text-xs font-bold block text-white">{slot.id.split(' ')[0]}</span>
-                        <span className="text-[10px] text-slate-400 font-medium leading-none mt-1">
+                        <span className="font-mono text-xs font-black tracking-wider text-white">{slot.id.split(' ')[0]}</span>
+                        <span className="text-[10px] font-medium leading-none text-slate-400">
                           {language === 'ar' ? slot.labelAr : slot.labelFr}
                         </span>
-                        
-                        <span className="text-[9px] font-bold block mt-1">
+              
+                        <span className="text-[9px] font-bold">
                           {avail.isFull ? (
-                            <span className="text-red-500">{language === 'ar' ? 'مغلق' : 'Complet'}</span>
+                            <span className="text-red-400">{language === 'ar' ? 'عبد' : 'Complet'}</span>
                           ) : avail.remaining === 1 ? (
-                            <span className="text-amber-400 flex items-center justify-center gap-1">
-                              <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                              {language === 'ar' ? 'مكان أخير!' : 'Dernier!'}
+                            <span className="inline-flex items-center justify-center gap-1 text-amber-300">
+                              <span className="inline-block h-1.5 w-1.5 animate-ping rounded-full bg-amber-400" />
+                              {language === 'ar' ? 'بلاصة أخيرة!' : 'Dernier!'}
                             </span>
                           ) : (
-                            <span className="text-emerald-400">{language === 'ar' ? 'شاغر 🟢' : '2 dispo 🟢'}</span>
+                            <span className="text-emerald-400">{language === 'ar' ? 'فايض 🟢' : '2 dispo 🟢'}</span>
                           )}
                         </span>
                       </button>
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-slate-400 text-center pt-1">
-                  {language === 'ar' 
-                    ? '💡 اضغط على أي توقيت أعلاه لحجزه مباشرة واختصار نصف الخطوات!' 
-                    : '💡 Cliquez sur un créneau pour le réserver directement !'}
+                <p className="pt-1 text-center text-[10px] text-slate-500">
+                  {language === 'ar'
+                    ? '💡 إضغط على أي وقت — وتحجّز في ثواني.'
+                    : '💡 Cliquez sur un créneau — réservé en quelques secondes.'}
                 </p>
               </motion.div>
             </div>
 
             {/* Quick Track & CTA Cards */}
             <div className="lg:col-span-5 relative">
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
-                className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-800"
+                className="glass-card ring-glow relative overflow-hidden rounded-3xl p-6 text-white sm:p-8"
               >
-                <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-white border-b pb-3 border-slate-800">
-                  <Search className="w-5 h-5 text-blue-500" />
-                  <span>{language === 'ar' ? 'تبع تليفونك المصلّح توا' : 'Suivi de réparation en ligne'}</span>
-                </h3>
-                
-                <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-                  {language === 'ar' 
-                    ? 'اكتب كود التتبع الخاص بيك باش تشوف تليفونك وين وصل في التصليح (جرب مثلاً الرموز هاذي: FIX-TN-38910 أو FIX-TN-11293)'
-                    : 'Entrez votre code de suivi pour localiser votre réparation (Exemples : FIX-TN-38910 ou FIX-TN-11293)'}
-                </p>
+                {/* Ambient glow */}
+                <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-blue-500/20 blur-3xl" />
+                <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-red-500/10 blur-3xl" />
 
-                <form onSubmit={handleTrackSearch} className="flex gap-2">
-                  <div className="relative flex-1">
+                <div className="relative">
+                  <h3 className="section-title mb-2 border-b border-white/5 pb-4">
+                    <span className="section-title-icon">
+                      <Search className="h-4 w-4" />
+                    </span>
+                    <span>{language === 'ar' ? 'وين وصل تليفونك؟ تعرف في 5 ثواني.' : 'Où en est votre téléphone ? Réponse en 5 sec.'}</span>
+                  </h3>
+
+                  <p className="section-subtitle mb-5 leading-relaxed">
+                    {language === 'ar'
+                      ? 'عندك كود التتبع؟ حطّو هنا. تشوف كل حاجة: شكون لمّو، واش دارو فيه، ومتى يجهّز.'
+                      : 'Vous avez votre code ? Collez-le ici. Vous verrez chaque étape : qui l\'a touché, ce qu\'on a fait, quand il sera prêt.'}
+                  </p>
+
+                  <form onSubmit={handleTrackSearch} className="flex flex-col gap-2 sm:flex-row">
                     <input
                       type="text"
                       placeholder="FIX-TN-XXXXX"
                       value={trackCode}
                       onChange={(e) => setTrackCode(e.target.value)}
-                      className="w-full pl-4 pr-4 py-3 rounded-xl border border-slate-800 bg-slate-950 text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center font-bold tracking-wider"
+                      className="input-field flex-1 text-center font-mono font-bold tracking-widest uppercase"
+                      dir="ltr"
                     />
-                  </div>
-                  <button
-                    type="submit"
-                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 rounded-xl font-bold cursor-pointer transition shadow-lg shadow-blue-600/20 flex items-center justify-center text-sm"
-                  >
-                    {language === 'ar' ? 'بحث' : 'Suivre'}
-                  </button>
-                </form>
+                    <button
+                      type="submit"
+                      className="btn-primary inline-flex items-center justify-center gap-1.5 px-5 py-3 text-sm"
+                    >
+                      <Search className="h-4 w-4" />
+                      {language === 'ar' ? 'تبّع' : 'Suivre'}
+                    </button>
+                  </form>
 
-                {trackError && (
-                  <div className="mt-3 text-xs text-red-400 bg-red-950/40 p-2.5 rounded-lg flex items-start gap-2 border border-red-900/50">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
-                    <span>{trackError}</span>
-                  </div>
-                )}
-
-                <div className="mt-6 pt-5 border-t border-slate-800 text-center">
-                  <a 
-                    href="#booking-section" 
-                    className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-blue-500/20 cursor-pointer w-full justify-center transition-all transform hover:-translate-y-0.5 text-sm"
-                  >
-                    <span>{language === 'ar' ? 'احجز موعد تصليح توا' : 'Réserver une réparation'}</span>
-                    <ChevronRight className={`w-4 h-4 ${language === 'ar' ? 'rotate-180' : ''}`} />
-                  </a>
-                  <p className="text-[10px] text-slate-500 mt-2">
-                    {language === 'ar' ? 'الموقع مفتوح 24/24 ساعة لتلقي الحجوزات بولاية قابس' : 'Réservations ouvertes 24h/24'}
+                  <p className="mt-2 text-[10px] text-slate-500">
+                    {language === 'ar'
+                      ? 'جرّب مثلاً: FIX-TN-38910 أو FIX-TN-11293'
+                      : 'Exemples : FIX-TN-38910 ou FIX-TN-11293'}
                   </p>
+
+                  {trackError && (
+                    <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+                      className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{trackError}</span>
+                    </motion.div>
+                  )}
+
+                  <div className="mt-6 border-t border-white/5 pt-5 text-center">
+                    <a
+                      href="#booking-section"
+                      className="btn-primary inline-flex w-full items-center justify-center gap-2 py-3.5 text-sm"
+                    >
+                      <span>{language === 'ar' ? 'احجز ميعادك توا' : 'Réserver une réparation'}</span>
+                      <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                    </a>
+                    <p className="mt-2 text-[10px] text-slate-500">
+                      {language === 'ar' ? 'الموقع مفتوح 24 ساعة على 24 للتحجيز في قابس' : 'Réservations ouvertes 24h/24'}
+                    </p>
+                  </div>
                 </div>
               </motion.div>
             </div>
@@ -572,30 +739,58 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10 pb-20">
         
         {/* Step-by-Step Booking Form Wizard */}
-        <section id="booking-section" className="bg-slate-900 rounded-3xl shadow-xl border border-slate-800 overflow-hidden mb-16">
+        <section id="booking-section" className="glass-card rounded-3xl shadow-xl overflow-hidden mb-16">
           <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-6 sm:p-8 border-b border-slate-800">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-extrabold flex items-center gap-2">
                   <Smartphone className="w-6 h-6 text-blue-400" />
-                  <span>{language === 'ar' ? 'احجز موعد الصيانة بصفة فورية' : 'Formulaire de réservation de réparation'}</span>
+                  <span>{language === 'ar' ? 'احجز ميعادك في دقيقة. بلا مكالمات. بلا انتظار.' : 'Réservez en 1 minute. Sans appel. Sans attente.'}</span>
                 </h2>
                 <p className="text-slate-400 text-xs mt-1">
-                  {language === 'ar' 
-                    ? 'عمّر البيانات في دقيقة، اعرف السوم التقديري مسبقاً، واختار وقت وتاريخ حضورك للورشة.'
-                    : 'Remplissez les détails en une minute, découvrez l\'estimation et choisissez votre horaire.'}
+                  {language === 'ar'
+                    ? 'تجاوب على 3 أسئلة. تعرف السوم. تختار الوقت. وخلاص.'
+                    : '3 questions. Vous connaissez le prix. Vous choisissez l\'heure. C\'est réglé.'}
                 </p>
               </div>
               
               {/* Progress Steps Indicators */}
-              <div className="flex items-center gap-2 text-xs font-bold bg-slate-950/40 py-2 px-4 rounded-xl border border-slate-800 shrink-0 self-start sm:self-center">
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center ${step >= 1 ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'}`}>1</span>
-                <span className="w-4 h-0.5 bg-slate-800"></span>
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center ${step >= 2 ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'}`}>2</span>
-                <span className="w-4 h-0.5 bg-slate-800"></span>
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center ${step >= 3 ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'}`}>3</span>
-                <span className="w-4 h-0.5 bg-slate-800"></span>
-                <span className={`w-6 h-6 rounded-full flex items-center justify-center ${step >= 4 ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400'}`}>🎉</span>
+              <div className="w-full shrink-0 sm:w-auto sm:self-center">
+                <div className="flex items-center justify-between gap-1 sm:gap-2">
+                  {WIZARD_STEPS.map((s, idx) => {
+                    const isDone = step > s.num || (step === 4 && s.num === 4);
+                    const isActive = step === s.num;
+                    const circleCls = isDone
+                      ? 'wizard-step-circle wizard-step-circle-done'
+                      : isActive
+                        ? 'wizard-step-circle wizard-step-circle-active'
+                        : 'wizard-step-circle wizard-step-circle-todo';
+                    const labelCls = isDone
+                      ? 'wizard-step-label-done'
+                      : isActive
+                        ? 'wizard-step-label-active'
+                        : 'wizard-step-label-todo';
+                    return (
+                      <div key={s.num} className="flex flex-1 items-center gap-1 sm:gap-2">
+                        <div className="flex flex-col items-center gap-1">
+                          <span className={circleCls}>
+                            {isDone && s.num !== 4 ? <CheckCircle className="h-4 w-4" /> : s.num}
+                          </span>
+                          <span className={`text-[9px] sm:text-[10px] font-bold whitespace-nowrap ${labelCls}`}>
+                            {language === 'ar' ? s.ar : s.fr}
+                          </span>
+                        </div>
+                        {idx < WIZARD_STEPS.length - 1 && (
+                          <div className="relative mt-[-14px] h-[2px] flex-1 overflow-hidden rounded-full bg-slate-800">
+                            <div
+                              className={`absolute inset-y-0 start-0 rounded-full bg-gradient-to-r from-emerald-500 to-blue-500 transition-all duration-500 ease-out ${step > s.num ? 'w-full' : 'w-0'}`}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
@@ -610,7 +805,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   </span>
                   <span>
                     {language === 'ar' 
-                      ? '💾 تم استرجاع معطيات حجزك السابق تلقائياً لتوفير وقتك - يمكنك المتابعة أو البدء من جديد.' 
+                      ? '💾 معطيات حجزك القديم مازال محفوظ عندنا — تتقدّم أو تبدا من جديد.' 
                       : '💾 Vos données de saisie précédente ont été restaurées automatiquement pour vous faire gagner du temps.'}
                   </span>
                 </span>
@@ -622,7 +817,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   }}
                   className="text-xs text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer"
                 >
-                  {language === 'ar' ? 'إعادة ضبط والبدء من جديد 🔄' : 'Recommencer à zéro 🔄'}
+                  {language === 'ar' ? 'نفضّ الكل ونبدى من جديد 🔄' : 'Recommencer à zéro 🔄'}
                 </button>
               </div>
             )}
@@ -640,7 +835,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                 >
                   <div>
                     <label className="block text-lg font-bold text-slate-200 mb-3">
-                      {language === 'ar' ? '1. اختر ماركة الهاتف الذكي:' : '1. Sélectionnez la marque de votre smartphone :'}
+                      {language === 'ar' ? '1. اختر ماركة تليفونك:' : '1. Sélectionnez la marque de votre smartphone :'}
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                       {PHONE_BRANDS.map((brand) => (
@@ -687,7 +882,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       className="space-y-3"
                     >
                       <label className="block text-lg font-bold text-slate-200">
-                        {language === 'ar' ? '2. اختر الموديل (الطراز):' : '2. Sélectionnez le modèle de l\'appareil :'}
+                        {language === 'ar' ? '2. اختر الطراز:' : '2. Sélectionnez le modèle de l\'appareil :'}
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {BRAND_MODELS[selectedBrand]?.map((model) => (
@@ -713,7 +908,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                               : 'border-slate-800 hover:border-slate-700 bg-slate-950/10 text-slate-300'
                           }`}
                         >
-                          {language === 'ar' ? 'موديل آخر...' : 'Autre modèle...'}
+                          {language === 'ar' ? 'طراز آخر...' : 'Autre modèle...'}
                         </button>
                       </div>
                     </motion.div>
@@ -726,11 +921,11 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       className="space-y-2 max-w-md"
                     >
                       <label className="block text-xs font-bold text-slate-300">
-                        {language === 'ar' ? 'اكتب طراز الهاتف يدوياً (مثال: Galaxy S20 Ultra):' : 'Saisissez le modèle manuellement (ex: S20 Ultra) :'}
+                        {language === 'ar' ? 'اكتب الطراز بيدك (مثال: Galaxy S20 Ultra):' : 'Saisissez le modèle manuellement (ex: S20 Ultra) :'}
                       </label>
                       <input
                         type="text"
-                        placeholder={language === 'ar' ? 'طراز الهاتف...' : 'Modèle de l\'appareil...'}
+                        placeholder={language === 'ar' ? 'الطراز...' : 'Modèle de l\'appareil...'}
                         value={customModel}
                         onChange={(e) => setCustomModel(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl border border-slate-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
@@ -769,7 +964,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                 >
                   <div>
                     <label className="block text-lg font-bold text-slate-200 mb-4">
-                      {language === 'ar' ? '3. حدد نوع المشكل أو العطل:' : '3. Quel est le problème avec l\'appareil ?'}
+                      {language === 'ar' ? '3. واش عاطب في تليفونك؟' : '3. Quel est le problème avec l\'appareil ?'}
                     </label>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -784,14 +979,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                           }`}
                         >
                           <div className={`p-3 rounded-xl shrink-0 ${selectedIssue === issue.id ? 'bg-blue-950 text-blue-400 border border-blue-500/20' : 'bg-slate-900 text-slate-500 border border-slate-800'}`}>
-                            {issue.id === 'screen' && <Smartphone className="w-6 h-6 text-blue-400" />}
-                            {issue.id === 'battery' && <Smartphone className="w-6 h-6 rotate-90 text-amber-500" />}
-                            {issue.id === 'charging' && <Wrench className="w-6 h-6 text-emerald-500" />}
-                            {issue.id === 'water_damage' && <Wrench className="w-6 h-6 text-cyan-500" />}
-                            {issue.id === 'camera' && <Wrench className="w-6 h-6 text-red-400" />}
-                            {issue.id === 'sound' && <Wrench className="w-6 h-6 text-purple-400" />}
-                            {issue.id === 'software' && <Settings className="w-6 h-6 text-pink-400" />}
-                            {issue.id === 'other' && <HelpCircle className="w-6 h-6 text-slate-400" />}
+                            {getIssueIcon(issue.id, selectedIssue === issue.id)}
                           </div>
 
                           <div className="flex-1 space-y-1">
@@ -801,7 +989,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                               </h4>
                               {issue.id === 'screen' && (
                                 <span className="bg-emerald-900/80 border border-emerald-500 text-emerald-300 text-[10px] font-extrabold px-2 py-0.5 rounded-full animate-pulse">
-                                  {language === 'ar' ? 'ضمان ممتاز 6 أشهر!' : 'Garantie Premium 6 Mois !'}
+                                  {language === 'ar' ? 'مضمون 6 شهور!' : 'Garantie Premium 6 Mois !'}
                                 </span>
                               )}
                             </div>
@@ -811,7 +999,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                                 <span>{language === 'ar' ? issue.estimatedTimeAr : issue.estimatedTimeFr}</span>
                               </span>
                               <span className="font-bold text-blue-400">
-                                {language === 'ar' ? `السعر يبدأ من: ~ ${issue.basePrice} د.ت` : `Prix estimé dès: ~ ${issue.basePrice} TND`}
+                                {language === 'ar' ? `السوم يبدأ من: ~ ${getPriceForIssue(issue.id)} د.ت` : `Prix estimé dès: ~ ${getPriceForIssue(issue.id)} TND`}
                               </span>
                             </div>
                           </div>
@@ -828,10 +1016,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
 
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-slate-300">
-                      {language === 'ar' ? 'تفاصيل إضافية عن العطل (اختياري):' : 'Détails supplémentaires ou symptômes (optionnel) :'}
+                      {language === 'ar' ? 'زيد تفاصيل على العطب (اختياري):' : 'Détails supplémentaires ou symptômes (optionnel) :'}
                     </label>
                     <textarea
-                      placeholder={language === 'ar' ? 'مثال: الشاشة مكسورة لكن اللمس ما زال يعمل...' : 'Ex: L\'écran est cassé mais le tactile fonctionne...'}
+                      placeholder={language === 'ar' ? 'مثال: الشاشة مكسّرة لكن اللمسة خدّامة...' : 'Ex: L\'écran est cassé mais le tactile fonctionne...'}
                       value={customDescription}
                       onChange={(e) => setCustomDescription(e.target.value)}
                       rows={3}
@@ -878,7 +1066,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   className="space-y-6"
                 >
                   <label className="block text-lg font-bold text-slate-200 mb-2 border-b pb-2 border-slate-800">
-                    {language === 'ar' ? '4. معلومات الحريف وتفاصيل الاتصال بالجنوب:' : '4. Informations de contact et rendez-vous :'}
+                    {language === 'ar' ? '4. معلومتك باش نتصّيلو عليك:' : '4. Informations de contact et rendez-vous :'}
                   </label>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -886,7 +1074,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <div className="space-y-2">
                       <label className="block text-sm font-bold text-slate-300 flex items-center gap-1.5">
                         <User className="w-4 h-4 text-slate-500" />
-                        <span>{language === 'ar' ? 'الاسم واللقب بالكامل:' : 'Nom & Prénom complet :'}</span>
+                        <span>{language === 'ar' ? 'الإسم واللّقب:' : 'Nom & Prénom complet :'}</span>
                         <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -903,7 +1091,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <div className="space-y-2">
                       <label className="block text-sm font-bold text-slate-300 flex items-center gap-1.5">
                         <Phone className="w-4 h-4 text-slate-500" />
-                        <span>{language === 'ar' ? 'رقم الهاتف (8 أرقام تونسي):' : 'Numéro de téléphone tunisien (8 chiffres) :'}</span>
+                        <span>{language === 'ar' ? 'رقم التليفون (8 أرقام):' : 'Numéro de téléphone tunisien (8 chiffres) :'}</span>
                         <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -923,7 +1111,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                         </div>
                       </div>
                       <p className="text-[10px] text-slate-500">
-                        {language === 'ar' ? 'نقبل أرقام اتصالات تونس، أوريدو، وأورنج (تبدأ بـ 9، 5، 2، 4)' : 'Opérateurs acceptés : Tunisie Télécom, Ooredoo, Orange.'}
+                        {language === 'ar' ? 'نقبلو أرقام اتصالات تونس، أوريدو وأورنج (تبدا بـ 9، 5، 2، 4)' : 'Opérateurs acceptés : Tunisie Télécom, Ooredoo, Orange.'}
                       </p>
                     </div>
 
@@ -955,12 +1143,12 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                         <div>
                           <p className="font-extrabold">
                             {language === 'ar' 
-                              ? '📍 متوفر حالياً وبشكل حصري في ولاية قابس فقط!' 
+                              ? '📍 حالا في قابس وبس!' 
                               : '📍 Uniquement disponible à Gabès actuellement !'}
                           </p>
                           <p className="opacity-90 mt-0.5 leading-relaxed text-[11px]">
                             {language === 'ar'
-                              ? 'انطلقنا في قابس لضمان الخدمة السريعة الفائقة لشركائنا، وسنتوسع لباقي ولايات تونس قريباً جداً.'
+                              ? 'بداينا في قابس باش نضمنو خدمة سريعة ومتقّنة، ونوسّعو لبقية الولايات على قريب.'
                               : 'Nous démarrons à Gabès pour assurer un service d\'excellence ultra-rapide. Extension nationale imminente.'}
                           </p>
                         </div>
@@ -971,7 +1159,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <div className="space-y-2">
                       <label className="block text-sm font-bold text-slate-300 flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-slate-500" />
-                        <span>{language === 'ar' ? 'المدينة / المعتمدية في ولاية قابس بالتحديد:' : 'Ville / Délégation à Gabès :'}</span>
+                        <span>{language === 'ar' ? 'المدينة / المعتمدية في قابس بالضبط:' : 'Ville / Délégation à Gabès :'}</span>
                         <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -988,7 +1176,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <div className="space-y-2">
                       <label className="block text-sm font-bold text-slate-300 flex items-center gap-1.5">
                         <Calendar className="w-4 h-4 text-slate-500" />
-                        <span>{language === 'ar' ? 'تاريخ الموعد المفضل:' : 'Date préférée du rendez-vous :'}</span>
+                        <span>{language === 'ar' ? 'تاريخ الميعاد اللي يعجبك:' : 'Date préférée du rendez-vous :'}</span>
                         <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -1019,10 +1207,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       <div className="flex justify-between items-center mb-1">
                         <label className="block text-sm font-bold text-slate-300 flex items-center gap-1.5">
                           <Clock className="w-4 h-4 text-slate-500" />
-                          <span>{language === 'ar' ? 'أوقات حجز المواعيد المتاحة بالورشة اليومية:' : 'Créneaux horaires disponibles à l\'atelier :'}</span>
+                          <span>{language === 'ar' ? 'البلايص الفايضين في الورشة:' : 'Créneaux horaires disponibles à l\'atelier :'}</span>
                         </label>
                         <span className="text-[10px] font-bold bg-blue-950 border border-blue-900/50 text-blue-400 px-2.5 py-0.5 rounded-full">
-                          {language === 'ar' ? 'سعة الطاقم: فنيَّين (2) لكل فترة' : 'Capacité : 2 techniciens simultanés'}
+                          {language === 'ar' ? 'الطاقم: 2 فنيين في كل فترة' : 'Capacité : 2 techniciens simultanés'}
                         </span>
                       </div>
                       
@@ -1060,21 +1248,21 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                                     <>
                                       <span className="w-2 h-2 rounded-full bg-red-500"></span>
                                       <span className="text-red-400 font-extrabold">
-                                        {language === 'ar' ? 'ممتلئ (0 متاح)' : 'Complet (0 dispo)'}
+                                        {language === 'ar' ? 'عبد (0 بلايص)' : 'Complet (0 dispo)'}
                                       </span>
                                     </>
                                   ) : availability.count === 1 ? (
                                     <>
                                       <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                                       <span className={isSelected ? 'text-white' : 'text-amber-400 font-extrabold'}>
-                                        {language === 'ar' ? 'فني واحد متاح' : '1 tech libre'}
+                                        {language === 'ar' ? 'فني واحد فياض' : '1 tech libre'}
                                       </span>
                                     </>
                                   ) : (
                                     <>
                                       <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                                       <span className={isSelected ? 'text-blue-50' : 'text-emerald-400 font-extrabold'}>
-                                        {language === 'ar' ? 'شاغر (2 متاح)' : '2 tech libres'}
+                                        {language === 'ar' ? 'فايض (2 بلايص)' : '2 tech libres'}
                                       </span>
                                     </>
                                   )}
@@ -1091,7 +1279,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                         </div>
                       ) : (
                         <div className="p-5 bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl text-center text-xs text-slate-400">
-                          {language === 'ar' ? '⚠️ يرجى اختيار تاريخ أولاً من الحقل أعلاه لعرض توافر الفنيين حسب فترات الحجز.' : '⚠️ Veuillez choisir une date ci-dessus pour afficher la disponibilité de nos techniciens.'}
+                          {language === 'ar' ? '⚠️ اختر تاريخ أولاً باش نوريوك البلايص الفايضين.' : '⚠️ Veuillez choisir une date ci-dessus pour afficher la disponibilité de nos techniciens.'}
                         </div>
                       )}
                     </div>
@@ -1102,12 +1290,12 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <DollarSign className="w-6 h-6 text-blue-400 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="font-bold text-blue-300 text-sm">
-                        {language === 'ar' ? 'السوم التقديري التقريبي لعملية التصليح:' : 'Estimation indicative du prix :'}
+                        {language === 'ar' ? 'السوم اللي تشوفو هو نفسو اللي تدفعو.' : 'Le prix affiché est le prix que vous payez.'}
                       </h4>
                       <p className="text-xs text-blue-400 mt-0.5 leading-relaxed">
-                        {language === 'ar' 
-                          ? 'السعر المعروض هو سوم تقريبي أولي باش تاخذ فكرة. السعر النهائي يتحدد بالظبط مع الفني متاعنا بعد تشخيص الهاتف بالكامل في الورشة.'
-                          : 'Selon la marque et le problème, l\'estimation est indicative et sera confirmée après diagnostic physique.'}
+                        {language === 'ar'
+                          ? 'ما نلمسوش تليفونك قبل ما توافق على السوم. وإذا طلع أعلى، إنت اللي تختار: نكمّلو أو نوقفو. بلا ضغط.'
+                          : 'On ne touche pas à votre téléphone avant votre accord. Si le prix dépasse l\'estimation, vous choisissez : on continue ou on arrête. Zéro pression.'}
                       </p>
                     </div>
                   </div>
@@ -1116,17 +1304,17 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   <div className="flex flex-wrap items-center justify-center gap-4 py-3 border-t border-slate-800/80 text-[11px] text-slate-400 mt-6">
                     <span className="flex items-center gap-1 font-semibold">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{language === 'ar' ? 'ضمان 6 أشهر رسمي' : 'Garantie officielle 6 mois'}</span>
+                      <span>{language === 'ar' ? 'مضمون 6 شهور. مكتوب.' : 'Garantie 6 mois. Écrite.'}</span>
                     </span>
                     <span className="text-slate-700">•</span>
                     <span className="flex items-center gap-1 font-semibold">
                       <Clock className="w-3.5 h-3.5 text-blue-400" />
-                      <span>{language === 'ar' ? 'تصليح فوري في ساعة' : 'Réparation sous 1h'}</span>
+                      <span>{language === 'ar' ? '60 دقيقة. أو أقل.' : '60 minutes. Ou moins.'}</span>
                     </span>
                     <span className="text-slate-700">•</span>
                     <span className="flex items-center gap-1 font-semibold">
                       <CheckCircle className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>{language === 'ar' ? 'تشخيص أولي مجاني 100%' : 'Diagnostic initial 100% gratuit'}</span>
+                      <span>{language === 'ar' ? 'التشخيص ببلاش. 100%.' : 'Diagnostic gratuit. 100%.'}</span>
                     </span>
                   </div>
 
@@ -1152,7 +1340,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       }`}
                     >
                       <CheckCircle className="w-5 h-5" />
-                      <span>{language === 'ar' ? 'تأكيد الحجز وبعث الموعد' : 'Confirmer la réservation'}</span>
+                      <span>{language === 'ar' ? 'ثبّت الحجز وابعث الميعاد' : 'Confirmer la réservation'}</span>
                     </button>
                   </div>
                 </motion.div>
@@ -1164,59 +1352,65 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   key="step4"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="text-center py-6 space-y-6"
+                  className="space-y-6 py-6 text-center"
                 >
-                  <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-950 text-emerald-400 rounded-full mb-2 border border-emerald-900/50">
-                    <CheckCircle className="w-10 h-10" />
+                  <div className="relative inline-flex items-center justify-center">
+                    <div aria-hidden className="absolute inset-0 animate-pulse-ring rounded-full bg-emerald-500/30 blur-xl" />
+                    <div className="relative inline-flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-2xl shadow-emerald-500/40 ring-4 ring-emerald-500/20">
+                      <CheckCircle className="h-10 w-10" />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
-                    <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
-                      {language === 'ar' ? '🎉 تم تسجيل موعدك بنجاح في قابس!' : '🎉 Réservation confirmée !'}
+                    <h3 className="text-2xl font-extrabold text-white sm:text-3xl">
+                      {language === 'ar' ? 'تمام! ميعادك تحجّز. تليفونك في متاعنا.' : 'C\'est réservé ! Votre téléphone est entre de bonnes mains.'}
                     </h3>
-                    <p className="text-slate-300 max-w-lg mx-auto text-sm sm:text-base leading-relaxed">
-                      {language === 'ar' 
-                        ? 'يرحم والديك على ثقتك! قمنا بتسجيل حجزك بنجاح. هذا كود التتبع الخاص بيك باش تنجم تتبع حالة تليفونك وتصليحو من الدار في أي وقت.'
-                        : 'Merci pour votre confiance. Voici votre code unique pour suivre l\'état de la réparation.'}
+                    <p className="mx-auto max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
+                      {language === 'ar'
+                        ? 'ربي يخليك على الثقة. هذا كود التتبع. حطّو عندك. وكل ما تحب تعرف وين وصل تليفونك، ادخل بيه.'
+                        : 'Merci pour votre confiance. Voici votre code unique. Gardez-le. Chaque fois que vous voulez savoir où en est votre téléphone, entrez-le.'}
                     </p>
                   </div>
 
                   {/* Tracking Code Visualizer */}
-                  <div className="bg-slate-900 text-white rounded-2xl p-6 max-w-md mx-auto space-y-4 border border-slate-800 shadow-xl">
-                    <span className="text-xs text-slate-400 tracking-wider block uppercase">
-                      {language === 'ar' ? 'رمز تتبع الهاتف الفريد' : 'CODE DE SUIVI DE RÉPARATION'}
+                  <div className="glass-card ring-glow mx-auto max-w-md space-y-4 overflow-hidden rounded-2xl p-6 text-white">
+                    <span className="chip chip-amber mx-auto">
+                      {language === 'ar' ? 'كود تتبع التليفون' : 'Code de suivi unique'}
                     </span>
-                    <span className="text-3xl font-mono font-extrabold text-yellow-400 block tracking-widest bg-slate-950 py-3 rounded-xl border border-slate-800">
-                      {createdBooking.id}
-                    </span>
-                    <div className="text-left text-xs space-y-2 border-t border-slate-800 pt-3 text-slate-300 font-sans">
-                      <div className="flex justify-between">
-                        <span>{language === 'ar' ? 'الحريف:' : 'Client :'}</span>
+                    <div className="relative overflow-hidden rounded-xl border border-yellow-500/30 bg-gradient-to-br from-yellow-500/10 via-slate-950 to-yellow-500/5 p-4">
+                      <div aria-hidden className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_8px,rgba(250,204,21,0.04)_8px,rgba(250,204,21,0.04)_16px)]" />
+                      <span className="relative block text-center font-mono text-2xl font-black tracking-[0.2em] text-yellow-300 sm:text-3xl">
+                        {createdBooking.id}
+                      </span>
+                    </div>
+                    <div className="space-y-2 border-t border-white/5 pt-3 text-start text-xs text-slate-300">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">{language === 'ar' ? 'الحريف:' : 'Client :'}</span>
                         <span className="font-bold text-white">{createdBooking.customerName}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>{language === 'ar' ? 'الهاتف:' : 'Téléphone :'}</span>
-                        <span className="font-mono text-white">{createdBooking.customerPhone}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">{language === 'ar' ? 'التليفون:' : 'Téléphone :'}</span>
+                        <span className="font-mono text-white" dir="ltr">{createdBooking.customerPhone}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>{language === 'ar' ? 'الجهاز:' : 'Appareil :'}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">{language === 'ar' ? 'الطراز:' : 'Appareil :'}</span>
                         <span className="font-bold text-white">{createdBooking.phoneBrand} {createdBooking.phoneModel}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>{language === 'ar' ? 'التكلفة التقريبية:' : 'Prix Indicatif :'}</span>
-                        <span className="font-bold text-emerald-400">{createdBooking.estimatedPrice} د.ت</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">{language === 'ar' ? 'السوم التقريبي:' : 'Prix indicatif :'}</span>
+                        <span className="chip chip-emerald !text-sm">{createdBooking.estimatedPrice} د.ت</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>{language === 'ar' ? 'الموعد المفضل:' : 'Rendez-vous :'}</span>
-                        <span className="font-bold text-white">{createdBooking.preferredDate} ({createdBooking.preferredTimeSlot})</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500">{language === 'ar' ? 'الميعاد:' : 'Rendez-vous :'}</span>
+                        <span className="font-bold text-white">{createdBooking.preferredDate} <span className="chip chip-blue">{createdBooking.preferredTimeSlot}</span></span>
                       </div>
                     </div>
                   </div>
 
                   <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                    {language === 'ar' 
-                      ? '💡 نصيحة: انسخ هذا الرمز لتبحث به لاحقاً في خانة التتبع. تنجم زادة تدخل للـ Back-Office باش تشوف كيفاش الفنيين يبدلو الحالة وتشوف التغيير المباشر.'
-                      : 'Astuce : Copiez ce code de suivi. Allez dans le Back-Office pour tester l\'évolution de l\'état de réparation.'}
+                    {language === 'ar'
+                      ? '💡 حطّ الكود عندك. كل ما تحب تعرف وين وصل تليفونك، ادخل بيه في خانة التتبع.'
+                      : 'Astuce : gardez ce code. Il vous donne accès au suivi en temps réel à tout moment.'}
                   </p>
 
                   <div className="pt-4 flex flex-col sm:flex-row justify-center gap-3">
@@ -1236,7 +1430,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       }}
                       className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl cursor-pointer transition shadow-md shadow-blue-600/10 text-sm"
                     >
-                      {language === 'ar' ? 'تتبع حالة هذا الطلب توا 🔍' : 'Suivre l\'état de ma demande 🔍'}
+                      {language === 'ar' ? 'تبّع الطلب هذا توا 🔍' : 'Suivre l\'état de ma demande 🔍'}
                     </button>
                     
                     <button
@@ -1244,7 +1438,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       onClick={resetForm}
                       className="bg-slate-800 hover:bg-slate-700 text-white font-bold px-6 py-3 rounded-xl cursor-pointer transition text-sm"
                     >
-                      {language === 'ar' ? 'حجز موعد جديد' : 'Nouveau rendez-vous'}
+                      {language === 'ar' ? 'احجز ميعاد جديد' : 'Nouveau rendez-vous'}
                     </button>
                   </div>
                 </motion.div>
@@ -1267,7 +1461,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
                 <div>
                   <span className="text-xs text-slate-400 tracking-wider uppercase block">
-                    {language === 'ar' ? 'تتبع حالة الصيانة المباشر' : 'SUIVI EN DIRECT'}
+                    {language === 'ar' ? 'التتبع المباشر للتصليح' : 'SUIVI EN DIRECT'}
                   </span>
                   <h3 className="text-2xl font-mono font-extrabold text-blue-400">
                     {trackedBooking.id}
@@ -1277,7 +1471,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   onClick={() => setTrackedBooking(null)}
                   className="text-slate-400 hover:text-white cursor-pointer"
                 >
-                  ✕ {language === 'ar' ? 'إغلاق التتبع' : 'Fermer'}
+                  ✕ {language === 'ar' ? 'نقفل' : 'Fermer'}
                 </button>
               </div>
 
@@ -1285,7 +1479,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                 {/* Visual horizontal/vertical timeline */}
                 <div className="lg:col-span-8 space-y-6">
                   <h4 className="font-bold text-lg text-white mb-2">
-                    {language === 'ar' ? 'مراحل تقدم الإصلاح:' : 'Étapes d\'avancement de la réparation :'}
+                    {language === 'ar' ? 'مراحل التصليح:' : 'Étapes d\'avancement de la réparation :'}
                   </h4>
 
                   {/* Horizontal visual progress bar */}
@@ -1304,10 +1498,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                         trackedBooking.status !== 'cancelled' ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-slate-600'
                       }`}></div>
                       <div className="font-bold text-sm text-white">
-                        {language === 'ar' ? '1. تسجيل وتلقي الطلب في النظام' : '1. Commande reçue et enregistrée'}
+                        {language === 'ar' ? '1. الطلب دخل في النظام' : '1. Commande reçue et enregistrée'}
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
-                        {language === 'ar' ? 'تمت جدولة موعد مبدئي واستلام الرمز.' : 'Demande enregistrée sur la plateforme.'}
+                        {language === 'ar' ? 'حددنا ميعاد أولي وتسلّمت الكود.' : 'Demande enregistrée sur la plateforme.'}
                       </p>
                     </div>
 
@@ -1319,10 +1513,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                           : 'bg-slate-700'
                       }`}></div>
                       <div className="font-bold text-sm text-white">
-                        {language === 'ar' ? '2. التشخيص الفني وتحديد القطع' : '2. Diagnostic technique de la panne'}
+                        {language === 'ar' ? '2. التشخيص وتحديد القطع' : '2. Diagnostic technique de la panne'}
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
-                        {language === 'ar' ? 'يقوم الفني بفتح الهاتف وفحص المكونات التالفة بدقة.' : 'Le technicien examine minutieusement les composants.'}
+                        {language === 'ar' ? 'الفني يفتح التليفون وينقّر على القطع العاطبة.' : 'Le technicien examine minutieusement les composants.'}
                       </p>
                     </div>
 
@@ -1334,10 +1528,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                           : 'bg-slate-700'
                       }`}></div>
                       <div className="font-bold text-sm text-white">
-                        {language === 'ar' ? '3. المباشرة في الصيانة وتغيير قطع الغيار' : '3. Travaux de صيانة en cours'}
+                        {language === 'ar' ? '3. التصليح وتبديل قطع الغيار' : '3. Travaux de صيانة en cours'}
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
-                        {language === 'ar' ? 'تفكيك القطع واستبدالها بشاشات أو بطاريات أصلية معتمدة.' : 'Soudure ou changement d\'écran/batterie.'}
+                        {language === 'ar' ? 'نفضّو القطع العاطبة ونبدّلها بشاشات أو بطاريات أصلية.' : 'Soudure ou changement d\'écran/batterie.'}
                       </p>
                     </div>
 
@@ -1349,10 +1543,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                           : 'bg-slate-700'
                       }`}></div>
                       <div className="font-bold text-sm text-white">
-                        {language === 'ar' ? '4. فحص الجودة والهاتف جاهز للتسليم' : '4. Contrôle qualité et appareil prêt'}
+                        {language === 'ar' ? '4. فحص الجودة والتليفون يجهّز' : '4. Contrôle qualité et appareil prêt'}
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
-                        {language === 'ar' ? 'تم إصلاح العطل واجتياز اختبار اللمس، الشحن والبطارية بنجاح.' : 'Tests effectués avec succès. Appareil prêt.'}
+                        {language === 'ar' ? 'العطب تصلّح، واللمسة والشحن والبطارية كله عدّى الاختبار.' : 'Tests effectués avec succès. Appareil prêt.'}
                       </p>
                     </div>
 
@@ -1362,10 +1556,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                         trackedBooking.status === 'delivered' ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-slate-700'
                       }`}></div>
                       <div className="font-bold text-sm text-white">
-                        {language === 'ar' ? '5. استلام الهاتف من طرف الحريف والضمان' : '5. Remise de l\'appareil & Garantie'}
+                        {language === 'ar' ? '5. تسلّم التليفون مع الضمان' : '5. Remise de l\'appareil & Garantie'}
                       </div>
                       <p className="text-xs text-slate-400 mt-1">
-                        {language === 'ar' ? 'تم التسليم وتفعيل كود الضمان الموثق صلب خوادمنا.' : 'Remise en main propre et activation de la garantie.'}
+                        {language === 'ar' ? 'الحريف تسلّم تليفونو وكود الضمان فعّل في خوادمنا.' : 'Remise en main propre et activation de la garantie.'}
                       </p>
                     </div>
                   </div>
@@ -1374,9 +1568,9 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     <div className="bg-red-950/40 border border-red-900/50 rounded-2xl p-4 mt-6 flex items-start gap-3">
                       <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
                       <div>
-                        <h5 className="font-bold text-red-400 text-sm">{language === 'ar' ? 'حالة مخصصة: ملغى' : 'Commande Annulée'}</h5>
+                        <h5 className="font-bold text-red-400 text-sm">{language === 'ar' ? 'الطلب ملغّى' : 'Commande Annulée'}</h5>
                         <p className="text-xs text-red-300 mt-1">
-                          {language === 'ar' ? 'تم إلغاء طلب الصيانة هذا بالاتفاق مع العميل أو لتعذر الإصلاح.' : 'La réparation a été interrompue.'}
+                          {language === 'ar' ? 'الطلب هذا تلغّى — إمّا ما عجبكش أو ما لقيناش القطعة.' : 'La réparation a été interrompue.'}
                         </p>
                       </div>
                     </div>
@@ -1387,22 +1581,22 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                 <div className="lg:col-span-4 bg-slate-800/50 p-6 rounded-2xl border border-slate-800 space-y-4">
                   <h4 className="font-bold text-base text-white border-b border-slate-800 pb-2 flex items-center gap-2">
                     <Smartphone className="w-4 h-4 text-blue-400" />
-                    <span>{language === 'ar' ? 'بطاقة ملخص الصيانة:' : 'Fiche Récapitulative :'}</span>
+                    <span>{language === 'ar' ? 'ملخّص التصليح:' : 'Fiche Récapitulative :'}</span>
                   </h4>
 
                   <div className="space-y-3 text-xs text-slate-300">
                     <div>
-                      <span className="text-slate-400 block">{language === 'ar' ? 'الاسم واللقب:' : 'Nom du client :'}</span>
+                      <span className="text-slate-400 block">{language === 'ar' ? 'الإسم واللّقب:' : 'Nom du client :'}</span>
                       <span className="font-bold text-sm text-white">{trackedBooking.customerName}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-400 block">{language === 'ar' ? 'نوع الهاتف:' : 'Appareil :'}</span>
+                      <span className="text-slate-400 block">{language === 'ar' ? 'نوع التليفون:' : 'Appareil :'}</span>
                       <span className="font-bold text-sm text-white">{trackedBooking.phoneBrand} {trackedBooking.phoneModel}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-400 block">{language === 'ar' ? 'العطل المسجل:' : 'Panne déclarée :'}</span>
+                      <span className="text-slate-400 block">{language === 'ar' ? 'العطب اللي سجّلته:' : 'Panne déclarée :'}</span>
                       <span className="font-bold text-sm text-white">
                         {language === 'ar' 
                           ? REPAIR_ISSUES.find(i => i.id === trackedBooking.issueType)?.nameAr || trackedBooking.issueType
@@ -1420,14 +1614,14 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     )}
 
                     <div>
-                      <span className="text-slate-400 block">{language === 'ar' ? 'الموقع الجغرافي:' : 'Localisation :'}</span>
+                      <span className="text-slate-400 block">{language === 'ar' ? 'وين ساكن:' : 'Localisation :'}</span>
                       <span className="font-bold text-sm text-white">
                         {TUNISIAN_GOVERNORATES.find(g => g.id === trackedBooking.governorate)?.nameAr || trackedBooking.governorate} - {trackedBooking.city}
                       </span>
                     </div>
 
                     <div className="pt-2 border-t border-slate-800 flex justify-between items-center">
-                      <span className="text-slate-400 block">{language === 'ar' ? 'السعر النهائي:' : 'Tarif Final :'}</span>
+                      <span className="text-slate-400 block">{language === 'ar' ? 'السوم النهائي:' : 'Tarif Final :'}</span>
                       <span className="text-xl font-bold text-emerald-400">
                         {trackedBooking.actualPrice || trackedBooking.estimatedPrice} د.ت
                       </span>
@@ -1436,7 +1630,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                     {trackedBooking.notes && (
                       <div className="pt-2 border-t border-slate-800">
                         <span className="text-yellow-400 block font-bold mb-1">
-                          {language === 'ar' ? '✍️ ملاحظات الفني:' : '✍️ Note du technicien :'}
+                          {language === 'ar' ? '✍️ ملاحظة الفني:' : '✍️ Note du technicien :'}
                         </span>
                         <p className="text-slate-300 bg-yellow-500/5 p-2 rounded border border-yellow-500/10 text-[11px] leading-relaxed">
                           {trackedBooking.notes}
@@ -1454,59 +1648,59 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         <section className="mb-16">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h2 className="text-3xl font-extrabold text-white">
-              {language === 'ar' ? 'خدماتنا الاحترافية المعتمدة' : 'Nos services de صيانة certifiés'}
+              {language === 'ar' ? 'شنوة نعملو في الورشة' : 'Nos services de réparation certifiés'}
             </h2>
             <p className="text-slate-400 mt-2">
               {language === 'ar'
-                ? 'نوفر لك حلول صيانة لجميع أنواع الهواتف الذكية مع قطع غيار ممتازة تحت إشراف طاقم هندسي تونسي كفء.'
+                ? 'نصلّحو كل أنواع التليفونات بقطع غيار ممتازة، تحت إشراف طاقم تونسي كفء.'
                 : 'Des solutions de réparation complètes sous la supervision de techniciens tunisiens qualifiés.'}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 hover:bg-slate-900 transition-all duration-300">
+            <div className="glass-card p-6 rounded-2xl card-hover">
               <div className="w-12 h-12 rounded-xl bg-blue-950/55 text-blue-400 border border-blue-900/50 flex items-center justify-center mb-4">
                 <Smartphone className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-white mb-2">
-                {language === 'ar' ? 'استبدال الشاشات' : 'Écrans Tactiles'}
+                {language === 'ar' ? 'تبديل الشاشات' : 'Écrans Tactiles'}
               </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
                 {language === 'ar'
-                  ? 'شاشات أوليد وشاشات أصلية متوفرة لجميع الموديلات مع ميزة نقل البصمة ومستشعر الضوء.'
+                  ? 'شاشات OLED وأصلية لكل الطرازات، مع نقل البصمة ومستشعر الضوء.'
                   : 'Écrans OLED, LCD certifiés d\'origine avec transfert de technologie d\'affichage True Tone.'}
               </p>
             </div>
 
-            <div className="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 hover:bg-slate-900 transition-all duration-300">
+            <div className="glass-card p-6 rounded-2xl card-hover">
               <div className="w-12 h-12 rounded-xl bg-amber-950/55 text-amber-400 border border-amber-900/50 flex items-center justify-center mb-4">
-                <Clock className="w-6 h-6" />
+                <Battery className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-white mb-2">
-                {language === 'ar' ? 'تجديد البطاريات' : 'Batteries d\'Origine'}
+                {language === 'ar' ? 'تبديل البطاريات' : 'Batteries d\'Origine'}
               </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
                 {language === 'ar'
-                  ? 'نستخدم بطاريات أصلية ذات كفاءة 100% لتستعيد عمر تشغيل هاتفك الحقيقي مع حماية من الحرارة.'
+                  ? 'بطاريات أصلية بكفاءة 100% — تليفونك يرجع يخدم نهار كامل بلا ما يسخّن.'
                   : 'Batteries hautes performances garantissant une autonomie conforme aux normes du fabricant.'}
               </p>
             </div>
 
-            <div className="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 hover:bg-slate-900 transition-all duration-300">
+            <div className="glass-card p-6 rounded-2xl card-hover">
               <div className="w-12 h-12 rounded-xl bg-red-950/55 text-red-400 border border-red-900/50 flex items-center justify-center mb-4">
-                <ShieldCheck className="w-6 h-6" />
+                <Cpu className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-white mb-2">
                 {language === 'ar' ? 'لحام الميكروسكوب واللوحة الأم' : 'Micro-Soudure Carte Mère'}
               </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
                 {language === 'ar'
-                  ? 'إصلاح أعطال الشحن والشبكة المعقدة على اللوحة الأم (Carte Mère) مجهرياً بضمان صيانة ممتاز.'
+                  ? 'نصلّحو عطب الشحن والشبكة في اللوحة الأم تحت الميكروسكوب، وبضمان.'
                   : 'Soudure de puces de gestion de charge, circuit réseau et pannes d\'allumage complexes.'}
               </p>
             </div>
 
-            <div className="bg-slate-900/60 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 hover:bg-slate-900 transition-all duration-300">
+            <div className="glass-card p-6 rounded-2xl card-hover">
               <div className="w-12 h-12 rounded-xl bg-purple-950/55 text-purple-400 border border-purple-900/50 flex items-center justify-center mb-4">
                 <Settings className="w-6 h-6" />
               </div>
@@ -1515,7 +1709,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
                 {language === 'ar'
-                  ? 'تحديث برمجيات الهاتف، وتجاوز حظر الشبكات وحسابات آيكلاود وجوجل، واستعادة البيانات التالفة.'
+                  ? 'تحديث السوفتوير، فك حظر الشبكات وحسابات آيكلاود وجوجل، واسترجاع البيانات.'
                   : 'Flashage, mise à jour système, contournement de comptes et récupération de données.'}
               </p>
             </div>
@@ -1527,7 +1721,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
               href="#booking-section" 
               className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-8 py-4 rounded-xl text-sm sm:text-base shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30 transform hover:-translate-y-0.5 transition-all duration-300"
             >
-              <span>{language === 'ar' ? 'احجز موعد صيانة تليفونك توا 📅' : 'Réserver mon créneau de réparation maintenant 📅'}</span>
+              <span>{language === 'ar' ? 'احجز ميعاد تليفونك توا 📅' : 'Réserver mon créneau de réparation maintenant 📅'}</span>
             </a>
           </div>
         </section>
@@ -1537,11 +1731,11 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 space-y-4">
               <h3 className="text-2xl sm:text-3xl font-extrabold">
-                {language === 'ar' ? 'أسعار صيانة مدروسة ومكشوفة!' : 'Tarifs transparents et clairs'}
+                {language === 'ar' ? 'أسعار مكشوفة ومضبوطة!' : 'Tarifs transparents et clairs'}
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
                 {language === 'ar'
-                  ? 'نحن نؤمن بالشفافية الكاملة. لا توجد رسوم مخفية. يتم إعلامك بالسعر النهائي قبل لمس الهاتف وتوافق عليه مسبقاً.'
+                  ? 'نؤمن بالشفافية. ما فيش سوم خفيّ. تعرف السوم النهائي قبل ما نلمسو تليفونك، وتوافق عليه.'
                   : 'Aucun frais caché ! Vous validez le devis final avant le début de l\'intervention de notre technicien.'}
               </p>
               <div className="pt-2">
@@ -1549,7 +1743,7 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                   href="#booking-section"
                   className="inline-block bg-white text-slate-900 font-bold px-6 py-2.5 rounded-xl text-sm shadow hover:bg-slate-100 transition cursor-pointer"
                 >
-                  {language === 'ar' ? 'احجز واعرف سعرك التقديري' : 'Calculer mon devis'}
+                  {language === 'ar' ? 'احجز واعرف سومك' : 'Calculer mon devis'}
                 </a>
               </div>
             </div>
@@ -1562,11 +1756,11 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
                       {language === 'ar' ? issue.nameAr : issue.nameFr}
                     </span>
                     <span className="text-yellow-400 font-mono font-bold text-sm">
-                      {issue.basePrice} د.ت
+                      {getPriceForIssue(issue.id)} د.ت
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-300 mt-2 flex justify-between">
-                    <span>{language === 'ar' ? 'الوقت المقدر:' : 'Temps :'}</span>
+                    <span>{language === 'ar' ? 'الوقت اللي ياخد:' : 'Temps :'}</span>
                     <span>{language === 'ar' ? issue.estimatedTimeAr : issue.estimatedTimeFr}</span>
                   </div>
                 </div>
@@ -1580,10 +1774,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center justify-center gap-2">
               <HelpCircle className="w-6 h-6 text-blue-400" />
-              <span>{language === 'ar' ? 'الأسئلة الأكثر شيوعاً' : 'Questions Fréquentes (FAQ)'}</span>
+              <span>{language === 'ar' ? 'أسئلة يسألوها الحرفاء البرشا' : 'Questions Fréquentes (FAQ)'}</span>
             </h2>
             <p className="text-slate-400 text-sm mt-2">
-              {language === 'ar' ? 'كل ما تحتاج لمعرفته حول خدمات الصيانة والضمان والتوصيل في تونس.' : 'Tout savoir sur nos services de صيانة de téléphones.'}
+              {language === 'ar' ? 'كل ما تحتاج تعرفو على التصليح، الضمان والتوصيل في تونس.' : 'Tout savoir sur nos services de réparation mobile.'}
             </p>
           </div>
 
@@ -1613,10 +1807,10 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
         <section className="mb-16">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-              {language === 'ar' ? 'ماذا يقول حرفاؤنا في تونس؟' : 'Témoignages de nos clients'}
+              {language === 'ar' ? 'واش يقولو حرفائنا في تونس؟' : 'Témoignages de nos clients'}
             </h2>
             <p className="text-slate-400 text-sm mt-1">
-              {language === 'ar' ? 'آراء حقيقية لحرفاء جربوا خدمة صيانة الهواتف المعتمدة.' : 'Avis réels de clients ayant testé notre service.'}
+              {language === 'ar' ? 'آراء حقيقية لحرفاء جرّبوا خدمة التصليح.' : 'Avis réels de clients ayant testé notre service.'}
             </p>
           </div>
 
@@ -1654,11 +1848,11 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
           <div className="absolute bottom-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-xl"></div>
 
           <h3 className="text-2xl sm:text-3xl font-extrabold max-w-xl mx-auto">
-            {language === 'ar' ? 'لا تملك الوقت للتنقل؟ نحن نأتي إليك!' : 'Pas le temps de vous déplacer ?'}
+            {language === 'ar' ? 'ما عندكش وقت تتنقّل؟ نحنا اللي نجائوك!' : 'Pas le temps de vous déplacer ?'}
           </h3>
           <p className="text-blue-100 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             {language === 'ar'
-              ? 'نقوم بإرسال مندوب تجميع مرخص إلى باب بيتك أو عملك في تونس، يستلم الهاتف ويرجعه إليك مصلحاً ومغلفاً مع شهادة الضمان.'
+              ? 'نبعثولك مندوب على باب دارك أو خدمتك، يجمع التليفون ويرجّعو ليك مصّلح مع شهادة الضمان.'
               : 'Notre coursier partenaire se déplace à votre domicile ou bureau pour récupérer votre mobile et vous le ramener réparé.'}
           </p>
 
@@ -1666,19 +1860,19 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
             <div className="bg-white/10 p-5 rounded-2xl border border-white/10">
               <span className="text-3xl font-black text-blue-200 block mb-2">01</span>
               <p className="text-sm font-bold text-white text-right sm:text-left">
-                {language === 'ar' ? 'حجز الموعد أونلاين' : 'Réservation en ligne'}
+                {language === 'ar' ? 'تحجّز ميعادك أونلاين' : 'Réservation en ligne'}
               </p>
             </div>
             <div className="bg-white/10 p-5 rounded-2xl border border-white/10">
               <span className="text-3xl font-black text-blue-200 block mb-2">02</span>
               <p className="text-sm font-bold text-white text-right sm:text-left">
-                {language === 'ar' ? 'مندوبنا يستلم الهاتف' : 'Le coursier récupère l\'appareil'}
+                {language === 'ar' ? 'مندوبنا يجمع التليفون' : 'Le coursier récupère l\'appareil'}
               </p>
             </div>
             <div className="bg-white/10 p-5 rounded-2xl border border-white/10">
               <span className="text-3xl font-black text-blue-200 block mb-2">03</span>
               <p className="text-sm font-bold text-white text-right sm:text-left">
-                {language === 'ar' ? 'استلام الهاتف مصلحاً ومضموناً' : 'Retour de l\'appareil réparé'}
+                {language === 'ar' ? 'تستلمو مصّلح ومضمون' : 'Retour de l\'appareil réparé'}
               </p>
             </div>
           </div>
@@ -1687,47 +1881,59 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800 text-sm">
+      <footer className="relative border-t border-white/5 bg-slate-950 py-12 text-sm text-slate-400">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/40 to-transparent" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
             <div className="space-y-4">
-              <h3 className="font-extrabold text-white text-lg tracking-wider">
-                {language === 'ar' ? '🇹🇳 تصليح الهواتف تونس' : '🇹🇳 Tunisie Phone Repair'}
-              </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white shadow-[0_4px_14px_-4px_rgba(0,130,230,0.6)] ring-1 ring-blue-500/20">
+                  <img src="/cabine-logo.png" alt="CABINE" className="h-full w-full object-cover" style={{ objectPosition: 'center 22%' }} loading="lazy" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xs font-black tracking-[0.2em] text-white">CABINE</span>
+                  <span className="text-[9px] font-semibold uppercase tracking-widest text-blue-300/80">
+                    {language === 'ar' ? 'تصليح التليفونات · قابس' : 'Réparation · Gabès'}
+                  </span>
+                </div>
+              </div>
               <p className="text-xs text-slate-400 leading-relaxed">
                 {language === 'ar'
-                  ? 'المنصة التونسية الرائدة في تقييم وحجز مواعيد صيانة الهواتف الذكية مع الفحص والتأمين المباشر وضمانات ممتدة.'
-                  : 'Leader tunisien de la réservation de صيانة mobile en ligne avec devis transparents et pièces d\'origine.'}
+                  ? 'كابين ريبير — الورشة الوحيدة في قابس اللي تعطيك ضمان مكتوب، سوم ثابت، وتتبع مباشر. بلا لفاف. بلا مفاجآت.'
+                  : 'Cabine Repair — le seul atelier à Gabès qui vous donne une garantie écrite, un prix fixe et un suivi en temps réel. Sans détour. Sans surprise.'}
               </p>
             </div>
 
             <div>
-              <h4 className="font-bold text-white mb-4">{language === 'ar' ? 'الولايات المغطاة' : 'Zones de Services'}</h4>
+              <h4 className="font-bold text-white mb-4">{language === 'ar' ? 'مناطق الخدمة — قابس' : 'Zones desservies — Gabès'}</h4>
               <ul className="grid grid-cols-2 gap-2 text-xs">
-                <li>• {language === 'ar' ? 'تونس الكبرى' : 'Grand Tunis'}</li>
-                <li>• {language === 'ar' ? 'سوسة والمنستير' : 'Sousse & Monastir'}</li>
-                <li>• {language === 'ar' ? 'صفاقس' : 'Sfax'}</li>
-                <li>• {language === 'ar' ? 'بنزرت' : 'Bizerte'}</li>
-                <li>• {language === 'ar' ? 'نابل والحمامات' : 'Nabeul & Hammamet'}</li>
-                <li>• {language === 'ar' ? 'القيروان' : 'Kairouan'}</li>
+                <li>• {language === 'ar' ? 'قابس المدينة' : 'Gabès Ville'}</li>
+                <li>• {language === 'ar' ? 'شنني نوييل' : 'Chenini Nouvelle'}</li>
+                <li>• {language === 'ar' ? 'بوشمة' : 'Bouchemma'}</li>
+                <li>• {language === 'ar' ? 'المطوية' : 'Métouia'}</li>
+                <li>• {language === 'ar' ? 'غنوش' : 'Ghannouch'}</li>
+                <li className="text-slate-500 italic">{language === 'ar' ? '• باقي الولايات قريباً' : '• Autres gouvernorats bientôt'}</li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-bold text-white mb-4">{language === 'ar' ? 'اتصل بنا' : 'Contact Support'}</h4>
+              <h4 className="font-bold text-white mb-4">{language === 'ar' ? 'اتصل بنا' : 'Contact'}</h4>
               <ul className="space-y-2 text-xs">
                 <li className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="font-mono">+216 71 888 999 / +216 98 123 456</span>
+                  <Phone className="w-4 h-4 text-blue-400 shrink-0" />
+                  <a href="tel:+21655123456" className="font-mono hover:text-white transition">+216 55 123 456</a>
                 </li>
-                <li>📍 {language === 'ar' ? 'نهج الهادي نويرة، المنار 2، تونس العاصمة' : 'Rue Hédi Nouira, El Manar 2, Tunis'}</li>
-                <li>✉️ support@tounesrepair.tn</li>
+                <li className="flex items-start gap-2">
+                  <MapPin className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <span>{language === 'ar' ? 'شارع الحبيب بورقiba، قابس المدينة' : 'Avenue Habib Bourguiba, Gabès Ville'}</span>
+                </li>
+                <li>✉️ contact@cabine-repair.tn</li>
               </ul>
             </div>
           </div>
 
           <div className="border-t border-slate-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <p>© {new Date().getFullYear()} Tounes Repair. {language === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}</p>
+            <p>© {new Date().getFullYear()} Cabine Repair. {language === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}</p>
             <div className="flex gap-4">
               <button onClick={onNavigateToAdmin} className="text-slate-400 hover:text-white cursor-pointer transition">
                 {language === 'ar' ? 'لوحة التحكم (الإدارة)' : 'Administration'}
@@ -1740,6 +1946,43 @@ export default function FrontOffice({ language, onBookingCreated, bookings, onNa
           </div>
         </div>
       </footer>
+
+      {/* Sticky mobile booking CTA */}
+      <AnimatePresence>
+        {showStickyCta && (
+          <motion.div
+            initial={{ opacity: 0, y: 80 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 80 }}
+            className="fixed bottom-0 inset-x-0 z-50 p-3 sm:hidden"
+          >
+            <a
+              href="#booking-section"
+              className="flex items-center justify-center gap-2 btn-primary py-3.5 text-sm shadow-2xl shadow-blue-600/30 w-full"
+            >
+              <Calendar className="w-4 h-4" />
+              {language === 'ar' ? 'احجز توا' : 'Réserver maintenant'}
+            </a>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Scroll to top */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="fixed bottom-20 sm:bottom-6 right-4 rtl:right-auto rtl:left-4 z-50 p-3 rounded-full bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 shadow-xl cursor-pointer transition"
+            aria-label={language === 'ar' ? 'الرجوع للأعلى' : 'Retour en haut'}
+          >
+            <ArrowUp className="w-5 h-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

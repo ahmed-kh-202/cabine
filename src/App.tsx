@@ -6,162 +6,172 @@
 import React, { useState, useEffect } from 'react';
 import FrontOffice from './components/FrontOffice';
 import BackOffice from './components/BackOffice';
-import CabineLogo from './components/CabineLogo';
-import { Booking, Language } from './types';
-import { INITIAL_BOOKINGS } from './data';
-import { Settings, Smartphone, Languages } from 'lucide-react';
-import { collection, query, orderBy, onSnapshot, setDoc, doc, deleteDoc } from 'firebase/firestore';
-import { db } from './firebase';
+import { Language } from './types';
+import { Building2, Languages, Smartphone } from 'lucide-react';
+import { useBookingsStore } from './store/bookingsStore';
+import { usePricesStore } from './store/pricesStore';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('ar');
   const [view, setView] = useState<'front' | 'admin'>('front');
-  const [bookings, setBookings] = useState<Booking[]>([]);
 
-  // Real-time Firestore sync
+  const {
+    bookings,
+    historyBookings,
+    init: initBookings,
+    loadHistory,
+    addBooking,
+    updateBooking,
+    deleteBooking,
+  } = useBookingsStore();
+
+  const { init: initPrices } = usePricesStore();
+
+  // Initialize real-time listener for active repairs
   useEffect(() => {
-    const q = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list: Booking[] = [];
-      snapshot.forEach((docSnap) => {
-        list.push(docSnap.data() as Booking);
-      });
-      setBookings(list);
-      localStorage.setItem('tounes_repair_bookings', JSON.stringify(list));
-    }, (error) => {
-      console.error("Firestore sync error:", error);
-      // Fallback to local storage if offline or permissions issue
-      const stored = localStorage.getItem('tounes_repair_bookings');
-      if (stored) {
-        try {
-          setBookings(JSON.parse(stored));
-        } catch (e) {
-          setBookings([]);
-        }
-      } else {
-        setBookings([]);
-      }
-    });
-
+    const unsubscribe = initBookings();
     return () => unsubscribe();
-  }, []);
+  }, [initBookings]);
 
-  // Add new booking from wizard or back office
-  const handleAddBooking = async (newBooking: Booking) => {
-    try {
-      await setDoc(doc(db, 'bookings', newBooking.id), newBooking);
-    } catch (error) {
-      console.error("Error adding booking to Firestore:", error);
-      // Fallback local state update
-      const updated = [newBooking, ...bookings];
-      setBookings(updated);
-      localStorage.setItem('tounes_repair_bookings', JSON.stringify(updated));
-    }
-  };
+  // Load admin-configured prices from Firestore once
+  useEffect(() => {
+    initPrices();
+  }, [initPrices]);
 
-  // Update an existing booking (e.g. status change, price change, technician note)
-  const handleUpdateBooking = async (updatedBooking: Booking) => {
-    try {
-      await setDoc(doc(db, 'bookings', updatedBooking.id), updatedBooking);
-    } catch (error) {
-      console.error("Error updating booking in Firestore:", error);
-      // Fallback local state update
-      const updated = bookings.map(b => b.id === updatedBooking.id ? updatedBooking : b);
-      setBookings(updated);
-      localStorage.setItem('tounes_repair_bookings', JSON.stringify(updated));
-    }
-  };
+  // Booking handler wrappers
+  const handleAddBooking = (booking: import('./types').Booking) => addBooking(booking);
+  const handleUpdateBooking = (booking: import('./types').Booking) => updateBooking(booking);
+  const handleDeleteBooking = (id: string) => deleteBooking(id);
+  const loadHistoryBookings = (from: Date, to: Date) => loadHistory(from, to);
 
-  // Delete a booking record
-  const handleDeleteBooking = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'bookings', id));
-    } catch (error) {
-      console.error("Error deleting booking from Firestore:", error);
-      // Fallback local state update
-      const updated = bookings.filter(b => b.id !== id);
-      setBookings(updated);
-      localStorage.setItem('tounes_repair_bookings', JSON.stringify(updated));
-    }
-  };
+  const isAr = language === 'ar';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans selection:bg-blue-500 selection:text-white">
-      
-      {/* Dynamic Global View Switcher & Language Bar */}
-      <div 
-        className="bg-slate-950 text-white py-2 px-4 border-b border-slate-800 text-xs flex justify-between items-center z-50 select-none"
-        dir={language === 'ar' ? 'rtl' : 'ltr'}
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <CabineLogo size="custom" customIconSize={20} variant="icon-only" />
-            <span className="font-bold tracking-wider text-white text-[11px] font-sans">CABINE REPAIR</span>
-          </div>
-          <span className="text-slate-600">|</span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setView('front')}
-              className={`px-2.5 py-1 rounded font-bold cursor-pointer transition ${
-                view === 'front' 
-                  ? 'bg-blue-600 text-white shadow' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-            >
-              {language === 'ar' ? 'موقع الحجز (الواجهة)' : 'Site Client (Front)'}
-            </button>
-            <button
-              onClick={() => setView('admin')}
-              className={`px-2.5 py-1 rounded font-bold cursor-pointer transition flex items-center gap-1.5 ${
-                view === 'admin' 
-                  ? 'bg-slate-800 text-yellow-400 border border-slate-700' 
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
-            >
-              <Settings className="w-3 h-3 text-slate-400" />
-              <span>{language === 'ar' ? 'المكتب الفني (الإدارة)' : 'Atelier (Back)'}</span>
-              {bookings.length > 0 && (
-                <span className="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shadow-sm">
-                  {bookings.length}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
+    <div className="min-h-screen bg-slate-950 flex flex-col font-sans">
 
-        {/* Language selector */}
-        <div className="flex items-center gap-2">
-          <Languages className="w-3.5 h-3.5 text-slate-500" />
-          <button
-            onClick={() => setLanguage('ar')}
-            className={`px-1.5 py-0.5 rounded transition cursor-pointer font-bold ${language === 'ar' ? 'text-white underline decoration-red-500 decoration-2' : 'text-slate-400 hover:text-white'}`}
-          >
-            العربية
-          </button>
-          <span className="text-slate-700">/</span>
-          <button
-            onClick={() => setLanguage('fr')}
-            className={`px-1.5 py-0.5 rounded transition cursor-pointer font-bold ${language === 'fr' ? 'text-white underline decoration-red-500 decoration-2' : 'text-slate-400 hover:text-white'}`}
-          >
-            Français
-          </button>
+      {/* Global nav: view switcher + language */}
+      <div
+        className="sticky top-0 z-50 select-none border-b border-white/5 bg-slate-950/80 backdrop-blur-xl"
+        dir={isAr ? 'rtl' : 'ltr'}
+      >
+        {/* Subtle brand-tinted top hairline */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/60 to-transparent"
+        />
+
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-2 sm:px-5 sm:py-2.5">
+
+          {/* Brand + segmented view switcher */}
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            {/* Brand mark */}
+            <div className="group flex shrink-0 items-center gap-2 rounded-full border border-white/5 bg-white/[0.03] px-2 py-1 pr-3 transition hover:border-white/10 hover:bg-white/[0.05]">
+              <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_4px_14px_-4px_rgba(0,130,230,0.6)]">
+                <img
+                  src="/cabine-logo.png"
+                  alt="CABINE"
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: 'center 22%' }}
+                  loading="eager"
+                  decoding="async"
+                />
+                <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-blue-500/20" />
+              </span>
+              <span className="hidden text-[11px] font-extrabold tracking-[0.18em] text-white sm:inline">
+                CABINE
+              </span>
+              <span className="relative flex items-center gap-1 text-[10px] font-semibold text-emerald-300/90">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse" />
+                <span className="hidden md:inline">{isAr ? 'مباشر' : 'En direct'}</span>
+              </span>
+            </div>
+
+            {/* Segmented control */}
+            <div className="relative inline-flex items-center rounded-full border border-white/10 bg-slate-900/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              {/* Sliding pill */}
+              <span
+                aria-hidden
+                className={`pointer-events-none absolute top-1 bottom-1 rounded-full transition-all duration-300 ease-out ${
+                  view === 'front'
+                    ? 'left-1 bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/40'
+                    : 'left-[calc(50%+0.125rem)] bg-gradient-to-br from-slate-700 to-slate-900 shadow-lg shadow-black/40 ring-1 ring-yellow-400/20'
+                }`}
+                style={{ width: 'calc(50% - 0.25rem)' }}
+              />
+              <button
+                onClick={() => setView('front')}
+                aria-pressed={view === 'front'}
+                className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer sm:px-3.5 sm:text-xs ${
+                  view === 'front' ? 'text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{isAr ? 'موقع الحجز' : 'Site Client'}</span>
+                <span className="sm:hidden">{isAr ? 'حجز' : 'Client'}</span>
+              </button>
+              <button
+                onClick={() => setView('admin')}
+                aria-pressed={view === 'admin'}
+                className={`relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer sm:px-3.5 sm:text-xs ${
+                  view === 'admin' ? 'text-yellow-300' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{isAr ? 'الإدارة' : 'Atelier'}</span>
+                {bookings.length > 0 && (
+                  <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-black leading-none text-white shadow-[0_0_10px_rgba(239,68,68,0.6)]">
+                    {bookings.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Language switcher */}
+          <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/5 bg-white/[0.03] p-1">
+            <Languages className="ml-1 mr-1 hidden h-3.5 w-3.5 text-slate-500 sm:block" />
+            <button
+              onClick={() => setLanguage('ar')}
+              aria-pressed={isAr}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer sm:text-xs ${
+                isAr
+                  ? 'bg-gradient-to-br from-red-500/90 to-red-700 text-white shadow-md shadow-red-600/30'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              ع
+            </button>
+            <span className="text-slate-700">/</span>
+            <button
+              onClick={() => setLanguage('fr')}
+              aria-pressed={!isAr}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide transition cursor-pointer sm:text-xs ${
+                !isAr
+                  ? 'bg-gradient-to-br from-blue-500/90 to-blue-700 text-white shadow-md shadow-blue-600/30'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              FR
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Main active view selection */}
       <div className="flex-1">
         {view === 'front' ? (
-          <FrontOffice 
-            language={language} 
-            bookings={bookings} 
-            onBookingCreated={handleAddBooking} 
+          <FrontOffice
+            language={language}
+            bookings={bookings}
+            onBookingCreated={handleAddBooking}
             onNavigateToAdmin={() => setView('admin')}
           />
         ) : (
-          <BackOffice 
-            language={language} 
-            bookings={bookings} 
+          <BackOffice
+            language={language}
+            bookings={bookings}
+            historyBookings={historyBookings}
+            loadHistoryBookings={loadHistoryBookings}
             onUpdateBooking={handleUpdateBooking}
             onAddBooking={handleAddBooking}
             onDeleteBooking={handleDeleteBooking}

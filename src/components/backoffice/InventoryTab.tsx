@@ -3,9 +3,11 @@
  */
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Package, Plus, Edit2, Trash2, AlertTriangle, Search, X, Save, ChevronDown } from 'lucide-react';
+import { Package, Plus, Edit2, Trash2, AlertTriangle, Search, X, Save, ChevronDown, Upload, Loader2, Tag } from 'lucide-react';
 import { InventoryItem, Language } from '../../types';
 import { PHONE_BRANDS } from '../../data';
+import { db } from '../../firebase';
+import { previewPartsJson, importPartsToInventory, getUnpricedBrandCounts, applyMarginToUnpriced, computeSellPrice, ImportPreview, ImportResult, ImportProgress } from '../../lib/partsPriceImporter';
 
 interface InventoryTabProps {
   language: Language;
@@ -34,11 +36,118 @@ const EMPTY_ITEM: Omit<InventoryItem, 'id' | 'createdAt' | 'updatedAt'> = {
 export default function InventoryTab({ language, inventory, onAddItem, onUpdateItem, onDeleteItem }: InventoryTabProps) {
   const isAr = language === 'ar';
   const [search, setSearch] = useState('');
+  const [priceQuery, setPriceQuery] = useState('');
   const [catFilter, setCatFilter] = useState<string>('all');
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [form, setForm] = useState<Omit<InventoryItem, 'id' | 'createdAt' | 'updatedAt'>>(EMPTY_ITEM);
   const [modelsInput, setModelsInput] = useState('');
+
+  // Parts price-list JSON importer state
+  const [showImport, setShowImport] = useState(false);
+  const [modalTab, setModalTab] = useState<'import' | 'margin'>('import');
+  const [importPreview, setImportPreview] = useState<{ preview: ImportPreview; rows: InventoryItem[] } | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [marginPct, setMarginPct] = useState<number>(0);
+  const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState<ImportProgress | null>(null);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+
+  // Margin-applier state
+  const [unpricedCounts, setUnpricedCounts] = useState<Record<string, number>>({});
+  const [unpricedLoading, setUnpricedLoading] = useState(false);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [applyProgress, setApplyProgress] = useState<{ done: number; total: number } | null>(null);
+  const [applyDone, setApplyDone] = useState<number | null>(null);
+
+  const loadUnpricedCounts = async () => {
+    setUnpricedLoading(true);
+    try {
+      const counts = await getUnpricedBrandCounts(db);
+      setUnpricedCounts(counts);
+      setSelectedBrands(Object.keys(counts));
+    } catch {
+      setUnpricedCounts({});
+    } finally {
+      setUnpricedLoading(false);
+    }
+  };
+
+  const openModal = () => {
+    resetImportState();
+    setModalTab('import');
+    setApplyDone(null);
+    setApplyProgress(null);
+    setShowImport(true);
+  };
+
+  const switchToMargin = () => {
+    setModalTab('margin');
+    setApplyDone(null);
+    setApplyProgress(null);
+    loadUnpricedCounts();
+  };
+
+  const toggleBrand = (brand: string) => {
+    setSelectedBrands(prev => prev.includes(brand) ? prev.filter(b => b !== brand) : [...prev, brand]);
+  };
+
+  const runMarginApply = async () => {
+    if (marginPct <= 0 || selectedBrands.length === 0) return;
+    setImporting(true);
+    setImportError(null);
+    setApplyDone(null);
+    const total = selectedBrands.reduce((acc, b) => acc + (unpricedCounts[b] || 0), 0);
+    setApplyProgress({ done: 0, total });
+    try {
+      const n = await applyMarginToUnpriced(db, selectedBrands, marginPct, p => setApplyProgress(p));
+      setApplyDone(n);
+      await loadUnpricedCounts();
+    } catch (err: any) {
+      setImportError(err?.message || (isAr ? 'فشل تطبيق الهامش' : 'Échec d\'application de la marge'));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const resetImportState = () => {
+    setImportPreview(null);
+    setImportError(null);
+    setImportResult(null);
+    setImportProgress(null);
+    setMarginPct(0);
+    setImporting(false);
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImportResult(null);
+    setImportError(null);
+    try {
+      const text = await file.text();
+      setImportPreview(previewPartsJson(text));
+    } catch {
+      setImportPreview(null);
+      setImportError(isAr ? 'الملف ليس JSON صالحًا' : 'Fichier JSON invalide');
+    }
+  };
+
+  const runImport = async () => {
+    if (!importPreview) return;
+    setImporting(true);
+    setImportError(null);
+    setImportProgress({ done: 0, total: importPreview.rows.length });
+    try {
+      const res = await importPartsToInventory(db, importPreview.rows, marginPct, p => setImportProgress(p));
+      setImportResult(res);
+    } catch (err: any) {
+      setImportError(err?.message || (isAr ? 'فشل الاستيراد' : 'Échec de l\'import'));
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const filtered = useMemo(() => inventory.filter(item => {
     const matchSearch = item.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -48,6 +157,26 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
     const matchCat = catFilter === 'all' || item.category === catFilter;
     return matchSearch && matchCat;
   }), [inventory, search, catFilter]);
+
+  // Price lookup: search a part starting from its name, showing cost/sell/margin.
+  const priceResults = useMemo(() => {
+    const q = priceQuery.trim().toLowerCase();
+    if (!q) return [];
+    return inventory
+      .filter(i =>
+        i.name.toLowerCase().includes(q) ||
+        (i.nameFr || '').toLowerCase().includes(q) ||
+        i.brand.toLowerCase().includes(q) ||
+        i.sku.toLowerCase().includes(q) ||
+        i.compatibleModels.some(m => m.toLowerCase().includes(q))
+      )
+      .sort((a, b) => {
+        const an = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+        const bn = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+        return an - bn;
+      })
+      .slice(0, 12);
+  }, [inventory, priceQuery]);
 
   const lowStockCount = inventory.filter(i => i.qty <= i.minQty).length;
   const outOfStockCount = inventory.filter(i => i.qty === 0).length;
@@ -102,6 +231,64 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
         ))}
       </div>
 
+      {/* Price Lookup — search a price starting from the part name */}
+      <div className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Tag className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+            {isAr ? 'البحث عن السعر' : 'Recherche de prix'}
+          </h3>
+        </div>
+        <div className="relative">
+          <input
+            value={priceQuery} onChange={e => setPriceQuery(e.target.value)}
+            placeholder={isAr ? 'ابدا باسم القطعة...' : 'Commencez par le nom de la pièce...'}
+            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-100"
+          />
+          <Search className="absolute left-3 top-3.5 w-4 h-4 text-slate-500" />
+        </div>
+
+        {!priceQuery.trim() ? (
+          <p className="text-[11px] text-slate-500 text-center py-2">
+            {isAr ? 'اكتب اسم القطعة باش تبانلك سعر الشراء والبيع والربح.' : 'Saisissez le nom de la pièce pour afficher le coût, la vente et la marge.'}
+          </p>
+        ) : priceResults.length === 0 ? (
+          <p className="text-[11px] text-slate-500 text-center py-2 font-bold">{isAr ? 'لا توجد نتيجة' : 'Aucun résultat'}</p>
+        ) : (
+          <div className="divide-y divide-slate-900 max-h-64 overflow-y-auto">
+            {priceResults.map(item => {
+              const profit = item.sellPrice - item.costPrice;
+              const marginPctView = item.costPrice > 0 && item.sellPrice > 0
+                ? Math.round((profit / item.costPrice) * 100) : null;
+              return (
+                <div key={item.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-white leading-snug">{isAr ? item.name : (item.nameFr || item.name)}</p>
+                    <p className="text-[10px] text-slate-500 font-mono">{item.brand} · {item.sku}</p>
+                  </div>
+                  <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                    <div>
+                      <p className="text-[9px] text-slate-500 uppercase">{isAr ? 'شراء' : 'Coût'}</p>
+                      <p className="font-mono text-amber-400 text-xs font-bold">{item.costPrice} د.ت</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] text-slate-500 uppercase">{isAr ? 'بيع' : 'Vente'}</p>
+                      <p className="font-mono text-emerald-400 text-sm font-black">{item.sellPrice} د.ت</p>
+                    </div>
+                    <div className="w-12">
+                      <p className="text-[9px] text-slate-500 uppercase">{isAr ? 'ربح' : 'Marge'}</p>
+                      <p className={`font-mono text-xs font-bold ${marginPctView === null ? 'text-slate-600' : 'text-blue-400'}`}>
+                        {marginPctView === null ? '—' : `+${marginPctView}%`}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2 flex-wrap">
@@ -129,6 +316,13 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
             <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-500" />
           </div>
           <button
+            onClick={openModal}
+            className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2 rounded-xl cursor-pointer transition flex items-center gap-1.5 shrink-0 border border-slate-700"
+          >
+            <Upload className="w-4 h-4" />
+            {isAr ? 'استيراد الأسعار' : 'Importer Prix'}
+          </button>
+          <button
             onClick={openAdd}
             className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer transition flex items-center gap-1.5 shrink-0"
           >
@@ -138,8 +332,57 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
         </div>
       </div>
 
-      {/* Inventory Table */}
-      <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
+      {/* Inventory – mobile cards / desktop table */}
+      <div className="sm:hidden space-y-3">
+        {filtered.length === 0 ? (
+          <div className="text-center py-10 text-slate-500 font-bold bg-slate-950 rounded-2xl border border-slate-800">
+            {isAr ? 'لا توجد أصناف مطابقة' : 'Aucun article trouvé'}
+          </div>
+        ) : filtered.map(item => {
+          const cat = getCatInfo(item.category);
+          const isLow = item.qty > 0 && item.qty <= item.minQty;
+          const isOut = item.qty === 0;
+          return (
+            <div key={item.id} className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-white text-xs leading-snug">{isAr ? item.name : (item.nameFr || item.name)}</p>
+                  <p className="text-[10px] text-slate-500 font-mono">{item.sku}</p>
+                </div>
+                <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold" style={{ backgroundColor: `${cat.color}22`, color: cat.color, border: `1px solid ${cat.color}44` }}>
+                  {isAr ? cat.ar : cat.fr}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className={`font-black font-mono text-base ${isOut ? 'text-red-400' : isLow ? 'text-amber-400' : 'text-white'}`}>
+                  {item.qty} <span className="text-[9px] font-bold text-slate-500">{isAr ? 'مخزون' : 'stock'}</span>
+                </span>
+                <div className="flex gap-3 text-right">
+                  <span className="text-slate-400 font-mono">{item.costPrice} <span className="text-[9px] text-slate-500">{isAr ? 'شراء' : 'coût'}</span></span>
+                  <span className="text-emerald-400 font-bold font-mono">{item.sellPrice} <span className="text-[9px] text-slate-500">{isAr ? 'بيع' : 'vente'}</span></span>
+                </div>
+              </div>
+              {(isLow || isOut) && (
+                <span className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded-full ${isOut ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                  {isOut ? (isAr ? 'نفاد المخزون' : 'Rupture de stock') : (isAr ? 'مخزون منخفض' : 'Stock faible')}
+                </span>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <button onClick={() => openEdit(item)} className="p-2 bg-slate-900 border border-slate-800 rounded-xl hover:border-blue-500 text-slate-400 hover:text-blue-400 transition cursor-pointer">
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button onClick={() => { if (confirm(isAr ? 'حذف هذه القطعة نهائياً؟' : 'Supprimer cet article ?')) onDeleteItem(item.id); }}
+                  className="p-2 bg-slate-900 border border-slate-800 rounded-xl hover:border-red-500 text-slate-400 hover:text-red-400 transition cursor-pointer">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden sm:block bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-slate-300">
             <thead className="bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
@@ -311,6 +554,254 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Import Price-List Modal */}
+      <AnimatePresence>
+        {showImport && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-950 rounded-3xl p-6 max-w-md w-full border border-slate-800 shadow-2xl"
+              dir={isAr ? 'rtl' : 'ltr'}
+            >
+              <div className="flex justify-between items-center mb-4 border-b border-slate-800 pb-4">
+                <h3 className="font-extrabold text-white flex items-center gap-2">
+                  <Upload className="w-5 h-5 text-blue-400" />
+                  {isAr ? 'الأسعار والربح' : 'Prix & Marge'}
+                </h3>
+                {!importing && (
+                  <button onClick={() => setShowImport(false)} className="text-slate-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+                )}
+              </div>
+
+              {/* Tab switch */}
+              <div className="grid grid-cols-2 gap-2 mb-5">
+                <button
+                  onClick={() => setModalTab('import')}
+                  className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    modalTab === 'import'
+                      ? 'bg-blue-600 border-blue-500 text-white'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  {isAr ? 'استيراد ملف الأسعار' : 'Importer fichier JSON'}
+                </button>
+                <button
+                  onClick={switchToMargin}
+                  className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    modalTab === 'margin'
+                      ? 'bg-emerald-600 border-emerald-500 text-white'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  {isAr ? 'تطبيق هامش الربح' : 'Appliquer marge'}
+                </button>
+              </div>
+
+              {modalTab === 'import' && (
+              <div className="space-y-4 text-xs">
+                <p className="text-slate-400">
+                  {isAr
+                    ? 'استيراد ملف JSON بأسعار الشراء (بدون ربح). يتم تجاهل القطع الموجودة مسبقًا.'
+                    : 'Importez un fichier JSON de prix d\'achat (sans profit). Les pièces déjà importées sont ignorées.'}
+                </p>
+
+                {/* File picker */}
+                <label className="block border-2 border-dashed border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 text-center cursor-pointer transition bg-slate-900/50">
+                  <input type="file" accept=".json,application/json" className="hidden" onChange={handleFileSelect} disabled={importing} />
+                  <Package className="w-6 h-6 text-slate-500 mx-auto mb-2" />
+                  <span className="text-slate-300 font-bold">
+                    {isAr ? 'اختر ملف JSON' : 'Choisir un fichier .json'}
+                  </span>
+                </label>
+
+                {/* Preview summary */}
+                {importPreview && !importResult && (
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <div className="flex justify-between"><span className="text-slate-400">{isAr ? 'أسطر الملف' : 'Lignes du fichier'}</span><span className="font-mono text-white">{importPreview.preview.totalRows}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-400">{isAr ? 'أسطر صالحة' : 'Lignes valides'}</span><span className="font-mono text-emerald-400">{importPreview.preview.validRows}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-400">{isAr ? 'أسطر ملغاة' : 'Lignes ignorées'}</span><span className="font-mono text-amber-400">{importPreview.preview.invalidRows}</span></div>
+                    <div className="pt-2 border-t border-slate-800 space-y-1">
+                      <label className="text-slate-400 font-bold block">{isAr ? 'نسبة الربح على سعر البيع %:' : 'Marge bénéficiaire sur prix de vente % :'}</label>
+                      <input
+                        type="number" min="0" max="500" value={marginPct}
+                        onChange={e => setMarginPct(Math.max(0, parseFloat(e.target.value) || 0))}
+                        disabled={importing}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-emerald-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <p className="text-[10px] text-slate-500">
+                        {marginPct > 0
+                          ? (isAr ? `سعر البيع = التكلفة × ${(1 + marginPct / 100).toFixed(2)}` : `Prix vente = Coût × ${(1 + marginPct / 100).toFixed(2)}`)
+                          : (isAr ? 'سعر البيع سيبقى 0 (حدّده لاحقًا يدويًا)' : 'Prix de vente laissé à 0 (à définir plus tard)')}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Progress bar */}
+                {importing && importProgress && (
+                  <div className="space-y-2">
+                    <div className="h-2 bg-slate-900 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-blue-500 transition-all duration-300"
+                        style={{ width: `${importProgress.total ? (importProgress.done / importProgress.total) * 100 : 0}%` }}
+                      />
+                    </div>
+                    <p className="text-center text-slate-400 font-mono flex items-center justify-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      {importProgress.done} / {importProgress.total}
+                    </p>
+                  </div>
+                )}
+
+                {/* Result summary */}
+                {importResult && (
+                  <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 space-y-1 text-center">
+                    <p className="font-bold text-emerald-400">{isAr ? 'تم الاستيراد بنجاح!' : 'Import terminé !'}</p>
+                    <p className="text-slate-300 font-mono">
+                      {isAr
+                        ? `تمت إضافة ${importResult.imported} — موجودة مسبقًا ${importResult.skippedExisting} — ملغاة ${importResult.skippedInvalid}`
+                        : `${importResult.imported} ajoutées — ${importResult.skippedExisting} déjà existantes — ${importResult.skippedInvalid} ignorées`}
+                    </p>
+                  </div>
+                )}
+
+                {/* Error */}
+                {importError && (
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-3 flex items-center gap-2 text-red-400">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{importError}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1 justify-end">
+                  {importResult ? (
+                    <button onClick={() => setShowImport(false)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-xl cursor-pointer transition text-xs">
+                      {isAr ? 'إغلاق' : 'Fermer'}
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => setShowImport(false)} disabled={importing}
+                        className="bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold py-2 px-4 rounded-xl cursor-pointer transition text-xs disabled:opacity-50">
+                        {isAr ? 'إلغاء' : 'Annuler'}
+                      </button>
+                      <button onClick={runImport} disabled={!importPreview || importing}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2 px-6 rounded-xl cursor-pointer transition flex items-center gap-1.5 text-xs shadow-lg shadow-blue-600/20">
+                        {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                        {isAr ? 'بدء الاستيراد' : 'Importer'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              )}
+
+              {modalTab === 'margin' && (
+              <div className="space-y-4 text-xs">
+                <p className="text-slate-400">
+                  {isAr
+                    ? 'حسب سعر البيع للقطع اللي ما زالت بلا سعر (بدون ربح محدد). اختيار الماركة والهوامش حسب كل ماركة. الأسعار اليدوية ما تتغيرش.'
+                    : 'Génère les prix de vente des pièces sans marge (les prix saisis manuellement ne sont jamais modifiés). Sélectionnez les marques et la marge %. '}
+                </p>
+
+                {/* Unpriced brands list */}
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 max-h-48 overflow-y-auto space-y-1">
+                  {unpricedLoading ? (
+                    <p className="text-slate-500 flex items-center justify-center gap-2 py-3">
+                      <Loader2 className="w-4 h-4 animate-spin" /> {isAr ? 'جاري التحميل...' : 'Chargement...'}
+                    </p>
+                  ) : Object.keys(unpricedCounts).length === 0 ? (
+                    <p className="text-emerald-400 text-center py-3 font-bold">
+                      {isAr ? 'كل القطع عندها سعر بيع ✦' : 'Toutes les pièces ont un prix de vente ✦'}
+                    </p>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => setSelectedBrands(prev => prev.length === Object.keys(unpricedCounts).length ? [] : Object.keys(unpricedCounts))}
+                        className="text-[10px] text-blue-400 font-bold hover:underline cursor-pointer mb-1">
+                        {isAr ? 'اختيار الكل / إلغاء الكل' : 'Tout sélectionner / tout décocher'}
+                      </button>
+                      {Object.entries(unpricedCounts).map(([brand, count]) => (
+                        <label key={brand} className="flex items-center gap-2 py-1 px-2 rounded-lg hover:bg-slate-800/50 cursor-pointer">
+                          <input type="checkbox" checked={selectedBrands.includes(brand)} onChange={() => toggleBrand(brand)}
+                            className="accent-emerald-600" />
+                          <span className="text-slate-200 flex-1">{brand}</span>
+                          <span className="font-mono text-amber-400">{count}</span>
+                        </label>
+                      ))}
+                    </>
+                  )}
+                </div>
+
+                {/* Margin input + live example */}
+                <div className="space-y-1">
+                  <label className="text-slate-400 font-bold">{isAr ? 'نسبة الربح %:' : 'Marge bénéficiaire % :'}</label>
+                  <input
+                    type="number" min="1" max="500" value={marginPct}
+                    onChange={e => setMarginPct(Math.max(0, parseFloat(e.target.value) || 0))}
+                    disabled={importing}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  {marginPct > 0 && (
+                    <p className="text-[10px] text-slate-500">
+                      {isAr
+                        ? `مثال: قطعة بشراء 100 د.ت → سعر البيع ${computeSellPrice(100, marginPct)} د.ت`
+                        : `Exemple : pièce à 100 TND coût → vente ${computeSellPrice(100, marginPct)} TND`}
+                    </p>
+                  )}
+                </div>
+
+                {/* Progress */}
+                {importing && applyProgress && (
+                  <div className="space-y-2">
+                    <div className="h-2 bg-slate-900 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 transition-all duration-300"
+                        style={{ width: `${applyProgress.total ? (applyProgress.done / applyProgress.total) * 100 : 0}%` }}
+                      />
+                    </div>
+                    <p className="text-center text-slate-400 font-mono flex items-center justify-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      {applyProgress.done} / {applyProgress.total}
+                    </p>
+                  </div>
+                )}
+
+                {/* Done summary */}
+                {applyDone !== null && (
+                  <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4 text-center">
+                    <p className="font-bold text-emerald-400">
+                      {isAr ? `تم تحديد سعر ${applyDone} قطعة ✅` : `${applyDone} prix de vente générés ✅`}
+                    </p>
+                  </div>
+                )}
+
+                {/* Error */}
+                {importError && (
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-3 flex items-center gap-2 text-red-400">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{importError}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1 justify-end">
+                  <button type="button" onClick={() => setShowImport(false)} disabled={importing}
+                    className="bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold py-2 px-4 rounded-xl cursor-pointer transition text-xs disabled:opacity-50">
+                    {isAr ? 'إغلاق' : 'Fermer'}
+                  </button>
+                  <button onClick={runMarginApply} disabled={importing || unpricedLoading || marginPct <= 0 || selectedBrands.length === 0}
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2 px-6 rounded-xl cursor-pointer transition flex items-center gap-1.5 text-xs shadow-lg shadow-emerald-600/20">
+                    {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    {isAr ? 'تطبيق الهامش' : 'Appliquer la marge'}
+                  </button>
+                </div>
+              </div>
+              )}
             </motion.div>
           </div>
         )}

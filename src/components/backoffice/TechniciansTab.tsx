@@ -6,8 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Users, Plus, Edit2, Trash2, X, Save, CheckCircle, Clock, DollarSign, Wrench, AlertTriangle, Key } from 'lucide-react';
 import { Technician, Language, Booking } from '../../types';
 import { REPAIR_ISSUES } from '../../data';
-import { useAuth } from '../../contexts/AuthContext';
-import { addAdminUser } from '../../lib/adminService';
+import { addTechnicianUser } from '../../lib/adminService';
 
 interface TechniciansTabProps {
   language: Language;
@@ -26,7 +25,6 @@ const EMPTY_TECH: Omit<Technician,'id'|'createdAt'> = {
 
 export default function TechniciansTab({ language, technicians, bookings, onAdd, onUpdate, onDelete }: TechniciansTabProps) {
   const isAr = language === 'ar';
-  const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [editingTech, setEditingTech] = useState<Technician | null>(null);
   const [form, setForm] = useState<Omit<Technician,'id'|'createdAt'>>(EMPTY_TECH);
@@ -83,6 +81,10 @@ export default function TechniciansTab({ language, technicians, bookings, onAdd,
     e.preventDefault();
     setFormError('');
 
+    // New technician WITH a backoffice login: provision entirely on the server
+    // (Auth account + technicians/{uid} doc + admins whitelist) via Cloud Function.
+    // The card then appears automatically through the Firestore snapshot listener,
+    // so we must NOT also write it client-side (that would duplicate the record).
     if (!editingTech && createAuthAccount && form.email) {
       if (password.length < 6) {
         setFormError(isAr ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : 'Le mot de passe doit comporter au moins 6 caractères');
@@ -90,13 +92,27 @@ export default function TechniciansTab({ language, technicians, bookings, onAdd,
       }
       setFormLoading(true);
       try {
-        await addAdminUser(form.email, password, user?.email || 'admin');
+        await addTechnicianUser({
+          name: form.name,
+          nameFr: form.nameFr,
+          email: form.email,
+          password,
+          phone: form.phone,
+          specialty: form.specialty,
+          color: form.color,
+          hireDate: form.hireDate,
+        });
+        setFormLoading(false);
+        setShowForm(false);
+        setPassword('');
+        return;
       } catch (err: unknown) {
         const code = (err as { code?: string })?.code || '';
-        if (code === 'auth/email-already-in-use') {
-          // Account already exists in Firebase Auth, proceed safely
+        if (code.endsWith('already-exists') || code === 'auth/email-already-in-use') {
+          // Auth account already exists — fall through and just record the
+          // technician doc locally so it shows up in the team list.
         } else {
-          setFormError(isAr ? 'فشلت إضافة حساب الدخول. تحقق من البريد وكلمة المرور.' : 'Échec de création du compte d\'accès.');
+          setFormError(isAr ? 'فشلت إضافة التقني. تحقق من البريد وكلمة المرور.' : 'Échec de création du technicien.');
           setFormLoading(false);
           return;
         }

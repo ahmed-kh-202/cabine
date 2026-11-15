@@ -11,6 +11,9 @@ import {
 import { Booking, Language, RepairStatus, Technician, InventoryItem } from '../../types';
 import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES } from '../../data';
 import CabineLogo from '../CabineLogo';
+import KanbanBoard from './KanbanBoard';
+import ThermalReceiptModal from './ThermalReceiptModal';
+import { useTranslation } from '../../contexts/I18nContext';
 
 interface RepairsTabProps {
   language: Language;
@@ -24,20 +27,31 @@ interface RepairsTabProps {
 
 const STATUS_ORDER: RepairStatus[] = ['pending','diagnosing','repairing','ready','delivered','cancelled'];
 
-const STATUS_META: Record<RepairStatus, { ar: string; fr: string; color: string; bg: string; border: string }> = {
-  pending:    { ar: 'تم التلقي',     fr: 'Reçu',        color: 'text-amber-400',  bg: 'bg-amber-500/10',  border: 'border-amber-500/20' },
-  diagnosing: { ar: 'تحت التشخيص',  fr: 'Diagnostic',  color: 'text-blue-400',   bg: 'bg-blue-500/10',   border: 'border-blue-500/20' },
-  repairing:  { ar: 'جاري الإصلاح', fr: 'Réparation',  color: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20' },
-  ready:      { ar: 'جاهز للاستلام',fr: 'Prêt',        color: 'text-green-400',  bg: 'bg-green-500/10',  border: 'border-green-500/20' },
-  delivered:  { ar: 'تم التسليم',   fr: 'Livré',       color: 'text-slate-300',  bg: 'bg-slate-800/40',  border: 'border-slate-700' },
-  cancelled:  { ar: 'ملغى',         fr: 'Annulé',      color: 'text-red-400',    bg: 'bg-red-500/10',    border: 'border-red-500/20' },
+const STATUS_CONFIG: Record<RepairStatus, { color: string; bg: string; border: string }> = {
+  pending:    { color: 'text-amber-400',  bg: 'bg-amber-500/10',  border: 'border-amber-500/20' },
+  diagnosing: { color: 'text-blue-400',   bg: 'bg-blue-500/10',   border: 'border-blue-500/20' },
+  repairing:  { color: 'text-purple-400', bg: 'bg-purple-500/10', border: 'border-purple-500/20' },
+  ready:      { color: 'text-green-400',  bg: 'bg-green-500/10',  border: 'border-green-500/20' },
+  delivered:  { color: 'text-slate-300',  bg: 'bg-slate-800/40',  border: 'border-slate-700' },
+  cancelled:  { color: 'text-red-400',    bg: 'bg-red-500/10',    border: 'border-red-500/20' },
 };
 
 export default function RepairsTab({
   language, bookings, technicians, inventory,
   onUpdateBooking, onAddBooking, onDeleteBooking
 }: RepairsTabProps) {
+  const { t } = useTranslation();
   const isAr = language === 'ar';
+
+  const STATUS_META = useMemo(() => ({
+    pending:    { ar: 'طلب وصل',   fr: 'Reçu',        label: t('status.pending'),    ...STATUS_CONFIG.pending },
+    diagnosing: { ar: 'في التشخيص',  fr: 'Diagnostic',  label: t('status.diagnosing'), ...STATUS_CONFIG.diagnosing },
+    repairing:  { ar: 'في التصليح', fr: 'Réparation',  label: t('status.repairing'),  ...STATUS_CONFIG.repairing },
+    ready:      { ar: 'جهّز',fr: 'Prêt',        label: t('status.ready'),      ...STATUS_CONFIG.ready },
+    delivered:  { ar: 'تسلّمو',   fr: 'Livré',       label: t('status.delivered'),  ...STATUS_CONFIG.delivered },
+    cancelled:  { ar: 'ملغّى',         fr: 'Annulé',      label: t('status.cancelled'),  ...STATUS_CONFIG.cancelled },
+  }), [t]);
+
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -67,11 +81,11 @@ export default function RepairsTab({
     const target = bookings.find(b => b.id === bookingId);
     if (!target) return;
     const logMessages: Record<string, { ar: string; fr: string }> = {
-      diagnosing: { ar: 'جاري تشخيص الهاتف وتحديد المشكلة.', fr: 'Téléphone en cours d\'inspection technique.' },
-      repairing:  { ar: 'تم توفير قطع الغيار وبدأ الإصلاح.', fr: 'Réparation en cours, pièces certifiées utilisées.' },
-      ready:      { ar: 'تم الإصلاح بنجاح، الهاتف جاهز للاستلام.', fr: 'Appareil réparé avec succès, prêt pour le retrait.' },
-      delivered:  { ar: 'استلم الحريف جهازه ودفع مستحقات الصيانة.', fr: 'Appareil remis au client avec garantie activée.' },
-      cancelled:  { ar: 'تم إلغاء الطلب.', fr: 'Demande de réparation annulée.' },
+      diagnosing: { ar: 'فتحنا التليفون وتنقّرنا على العطب.', fr: 'Téléphone en cours d\'inspection technique.' },
+      repairing:  { ar: 'لقينا قطع الغيار وبدينا في التصليح.', fr: 'Réparation en cours, pièces certifiées utilisées.' },
+      ready:      { ar: 'التليفون تصلّح. جاهز، أجي خذو.', fr: 'Appareil réparé avec succès, prêt pour le retrait.' },
+      delivered:  { ar: 'الحريف تسلّم تليفونو وخلّص.', fr: 'Appareil remis au client avec garantie activée.' },
+      cancelled:  { ar: 'الطلب تلغّى.', fr: 'Demande de réparation annulée.' },
     };
 
     // Auto-compute warranty expiry
@@ -100,13 +114,13 @@ export default function RepairsTab({
   const triggerNotification = (b: Booking, status: RepairStatus) => {
     const msgs: Partial<Record<RepairStatus, string>> = {
       diagnosing: isAr
-        ? `مرحباً ${b.customerName}، هاتفك ${b.phoneBrand} ${b.phoneModel} قيد التشخيص في Cabine Repair.`
+        ? `ألو ${b.customerName}، تليفونك ${b.phoneBrand} ${b.phoneModel} راهو في التشخيص عند Cabine Repair.`
         : `Bonjour ${b.customerName}, votre ${b.phoneBrand} ${b.phoneModel} est en diagnostic chez Cabine Repair.`,
       ready: isAr
-        ? `بشرى سارة ${b.customerName} 🎉 هاتفك جاهز! التكلفة: ${b.actualPrice || b.estimatedPrice} د.ت.`
+        ? `خبر حاب ${b.customerName} 🎉 تليفونك جهّز! السوم: ${b.actualPrice || b.estimatedPrice} د.ت.`
         : `Bonne nouvelle ${b.customerName} 🎉 Votre appareil est prêt ! ${b.actualPrice || b.estimatedPrice} TND.`,
       delivered: isAr
-        ? `شكراً ${b.customerName}! ضمانك مفعّل. Cabine Repair.`
+        ? `ربي يخليك ${b.customerName}! الضمان متاعك فعّل. Cabine Repair.`
         : `Merci ${b.customerName} ! Votre garantie est activée. Cabine Repair.`,
     };
     if (msgs[status]) setNotification({ phone: b.customerPhone, text: msgs[status]! });
@@ -197,55 +211,16 @@ export default function RepairsTab({
       </div>
 
       {viewMode === 'kanban' ? (
-        /* ===== KANBAN VIEW ===== */
-        <div className="overflow-x-auto pb-4">
-          <div className="flex gap-4 min-w-max">
-            {(['pending','diagnosing','repairing','ready','delivered'] as RepairStatus[]).map(status => {
-              const meta = STATUS_META[status];
-              const colBookings = filtered.filter(b => b.status === status);
-              return (
-                <div key={status} className="w-64 shrink-0">
-                  <div className={`flex items-center gap-2 mb-3 px-3 py-2 rounded-xl border ${meta.bg} ${meta.border}`}>
-                    <span className={`text-xs font-bold ${meta.color}`}>{isAr ? meta.ar : meta.fr}</span>
-                    <span className={`ml-auto text-[10px] font-black ${meta.color} font-mono`}>{colBookings.length}</span>
-                  </div>
-                  <div className="space-y-2 min-h-20">
-                    {colBookings.map(b => (
-                      <motion.div key={b.id} layout
-                        onClick={() => setSelectedId(b.id)}
-                        className={`bg-slate-950 border rounded-xl p-3 cursor-pointer hover:border-blue-500/50 transition-all ${selectedId === b.id ? 'border-blue-500' : 'border-slate-800'}`}>
-                        <p className="text-[10px] font-mono text-blue-400 font-bold">{b.id}</p>
-                        <p className="text-xs font-bold text-white mt-0.5 truncate">{b.customerName}</p>
-                        <p className="text-[10px] text-slate-400">{b.phoneBrand} {b.phoneModel}</p>
-                        <div className="flex items-center justify-between mt-2">
-                          <span className="text-[9px] text-slate-500">{b.preferredDate}</span>
-                          <span className="text-xs font-bold text-emerald-400 font-mono">{b.actualPrice || b.estimatedPrice} د.ت</span>
-                        </div>
-                        {b.technicianId && (
-                          <div className="mt-1.5 flex items-center gap-1">
-                            {(() => {
-                              const t = technicians.find(t => t.id === b.technicianId);
-                              return t ? (
-                                <div className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-black text-white shrink-0"
-                                  style={{ backgroundColor: t.color || '#3b82f6' }}>{t.name.charAt(0)}</div>
-                              ) : null;
-                            })()}
-                            <span className="text-[9px] text-slate-500">{techName(b.technicianId)}</span>
-                          </div>
-                        )}
-                      </motion.div>
-                    ))}
-                    {colBookings.length === 0 && (
-                      <div className="border border-dashed border-slate-800 rounded-xl p-4 text-center text-slate-700 text-[10px]">
-                        {isAr ? 'لا توجد طلبات' : 'Aucun dossier'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        /* ===== KANBAN VIEW (Drag & Drop) ===== */
+        <KanbanBoard
+          language={language}
+          bookings={filtered}
+          technicians={technicians}
+          onUpdateBooking={onUpdateBooking}
+          onStatusChange={handleStatusChange}
+          onSelectBooking={setSelectedId}
+          selectedId={selectedId}
+        />
       ) : (
         /* ===== LIST VIEW ===== */
         <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
@@ -642,79 +617,14 @@ export default function RepairsTab({
         )}
       </AnimatePresence>
 
-      {/* Invoice Modal */}
+      {/* 80mm Thermal Receipt Modal */}
       <AnimatePresence>
         {showInvoice && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden"
-              id="invoice-print"
-            >
-              <div className="bg-slate-900 p-4 flex items-center justify-between">
-                <CabineLogo size="sm" variant="horizontal" textColor="text-white" />
-                <div className="flex gap-2">
-                  <button onClick={() => window.print()} className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1">
-                    <Printer className="w-3.5 h-3.5" />{isAr ? 'طباعة' : 'Imprimer'}
-                  </button>
-                  <button onClick={() => setShowInvoice(null)} className="text-slate-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
-                </div>
-              </div>
-              <div className="p-6 space-y-5 text-slate-800" dir={isAr ? 'rtl' : 'ltr'}>
-                <div className="text-center border-b border-slate-200 pb-4">
-                  <h2 className="text-lg font-black">{isAr ? 'فاتورة صيانة' : 'Facture de Réparation'}</h2>
-                  <p className="text-xs text-slate-500 font-mono">{showInvoice.id}</p>
-                  <p className="text-[11px] text-slate-400">{new Date().toLocaleDateString(isAr ? 'ar-TN' : 'fr-TN')}</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <p className="font-bold text-slate-400 text-[10px] uppercase mb-1">{isAr ? 'الزبون' : 'Client'}</p>
-                    <p className="font-bold">{showInvoice.customerName}</p>
-                    <p className="text-slate-500">{showInvoice.customerPhone}</p>
-                    <p className="text-slate-500">{govName(showInvoice.governorate)} — {showInvoice.city}</p>
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-400 text-[10px] uppercase mb-1">{isAr ? 'الجهاز' : 'Appareil'}</p>
-                    <p className="font-bold">{showInvoice.phoneBrand} {showInvoice.phoneModel}</p>
-                    {showInvoice.imei && <p className="text-slate-500 font-mono text-[10px]">IMEI: {showInvoice.imei}</p>}
-                  </div>
-                </div>
-
-                <table className="w-full text-xs border border-slate-200 rounded-xl overflow-hidden">
-                  <thead className="bg-slate-50 text-slate-500 uppercase text-[10px]">
-                    <tr>
-                      <th className="p-2 text-left">{isAr ? 'الخدمة' : 'Prestation'}</th>
-                      <th className="p-2 text-right">{isAr ? 'المبلغ' : 'Montant'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-t border-slate-100">
-                      <td className="p-2">{issueName(showInvoice.issueType).split('(')[0].trim()}</td>
-                      <td className="p-2 text-right font-bold font-mono">{showInvoice.actualPrice || showInvoice.estimatedPrice} د.ت</td>
-                    </tr>
-                    <tr className="border-t border-slate-200 bg-slate-50">
-                      <td className="p-2 font-black">{isAr ? 'الإجمالي' : 'Total TTC'}</td>
-                      <td className="p-2 text-right font-black text-lg font-mono text-emerald-600">{showInvoice.actualPrice || showInvoice.estimatedPrice} د.ت</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {showInvoice.warrantyExpiry && (
-                  <div className="flex items-center gap-2 bg-purple-50 border border-purple-200 rounded-xl p-3">
-                    <ShieldCheck className="w-4 h-4 text-purple-500 shrink-0" />
-                    <p className="text-[11px] text-purple-700 font-bold">
-                      {isAr ? `ضمان صيانة حتى ${showInvoice.warrantyExpiry}` : `Garantie valable jusqu'au ${showInvoice.warrantyExpiry}`}
-                    </p>
-                  </div>
-                )}
-
-                <p className="text-[10px] text-slate-400 text-center">
-                  Cabine Repair — contact@cabinerepair.tn — {isAr ? 'شكراً لثقتكم' : 'Merci de votre confiance'}
-                </p>
-              </div>
-            </motion.div>
-          </div>
+          <ThermalReceiptModal
+            language={language}
+            booking={showInvoice}
+            onClose={() => setShowInvoice(null)}
+          />
         )}
       </AnimatePresence>
     </div>

@@ -2,9 +2,10 @@
  * SettingsTab — Shop configuration, pricing, SMS templates, warranty defaults
  */
 import React, { useState } from 'react';
-import { Settings, Save, Clock, MessageSquare, ShieldCheck, DollarSign } from 'lucide-react';
+import { Settings, Save, Clock, MessageSquare, ShieldCheck, DollarSign, Loader2 } from 'lucide-react';
 import { Language } from '../../types';
 import { REPAIR_ISSUES } from '../../data';
+import { usePricesStore } from '../../store/pricesStore';
 
 interface SettingsTabProps {
   language: Language;
@@ -38,10 +39,19 @@ export default function SettingsTab({ language }: SettingsTabProps) {
   const isAr = language === 'ar';
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
+  // Prices come from Firestore via pricesStore
+  const { prices: storedPrices, updatePrices, isSaving } = usePricesStore();
   const [prices, setPrices] = useState<Record<string, number>>(
     Object.fromEntries(REPAIR_ISSUES.map(i => [i.id, i.basePrice]))
   );
+
+  // Sync local price inputs from store whenever store loads/updates
+  React.useEffect(() => {
+    setPrices({ ...storedPrices });
+  }, [storedPrices]);
+
   const [warranty, setWarranty] = useState<Record<string, number>>(
     Object.fromEntries(REPAIR_ISSUES.map(i => [i.id, i.warrantyDays || 30]))
   );
@@ -60,10 +70,19 @@ export default function SettingsTab({ language }: SettingsTabProps) {
       : 'Merci {name} ! Votre garantie est activée. À bientôt chez Cabine Repair.',
   });
 
-  const handleSave = () => {
-    localStorage.setItem('cabine_settings', JSON.stringify({ settings, prices, warranty, smsTemplates }));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  const handleSave = async () => {
+    setSaveError(false);
+    try {
+      // Persist prices to Firestore
+      await updatePrices(prices);
+      // Save other settings to localStorage (shop info, warranty, SMS)
+      localStorage.setItem('cabine_settings', JSON.stringify({ settings, warranty, smsTemplates }));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch {
+      setSaveError(true);
+      setTimeout(() => setSaveError(false), 3000);
+    }
   };
 
   const toggleDay = (day: string) => {
@@ -196,13 +215,28 @@ export default function SettingsTab({ language }: SettingsTabProps) {
       </Section>
 
       {/* Save Button */}
-      <div className="flex justify-end">
-        <button onClick={handleSave}
-          className={`px-8 py-3 rounded-2xl font-bold text-sm cursor-pointer transition flex items-center gap-2 shadow-xl ${
-            saved ? 'bg-emerald-600 text-white shadow-emerald-600/20' : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
+      <div className="flex justify-end gap-3 items-center">
+        {saveError && (
+          <span className="text-red-400 text-xs font-bold">
+            {isAr ? '⚠️ فشل الحفظ، تحقق من الاتصال' : '⚠️ Échec de la sauvegarde'}
+          </span>
+        )}
+        <button onClick={handleSave} disabled={isSaving}
+          className={`px-8 py-3 rounded-2xl font-bold text-sm cursor-pointer transition flex items-center gap-2 shadow-xl disabled:opacity-60 disabled:cursor-not-allowed ${
+            saved ? 'bg-emerald-600 text-white shadow-emerald-600/20'
+            : saveError ? 'bg-red-600 text-white shadow-red-600/20'
+            : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20'
           }`}>
-          <Save className="w-4 h-4" />
-          {saved ? (isAr ? '✅ تم الحفظ بنجاح!' : '✅ Paramètres sauvegardés !') : (isAr ? 'حفظ الإعدادات' : 'Sauvegarder les paramètres')}
+          {isSaving
+            ? <Loader2 className="w-4 h-4 animate-spin" />
+            : <Save className="w-4 h-4" />
+          }
+          {isSaving
+            ? (isAr ? 'جاري الحفظ...' : 'Sauvegarde...')
+            : saved
+              ? (isAr ? '✅ تم الحفظ بنجاح!' : '✅ Paramètres sauvegardés !')
+              : (isAr ? 'حفظ الإعدادات' : 'Sauvegarder les paramètres')
+          }
         </button>
       </div>
     </div>

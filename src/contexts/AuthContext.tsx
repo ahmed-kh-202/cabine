@@ -7,7 +7,7 @@ import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
 import { auth } from '../firebase';
-import { isWhitelistedAdmin, normalizeEmail, seedInitialAdmin } from '../lib/adminService';
+import { isWhitelistedAdmin, normalizeEmail } from '../lib/adminService';
 
 interface AuthContextValue {
   user: User | null;
@@ -99,7 +99,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       (err as Error & { code: string }).code = 'auth/not-authorized';
       throw err;
     }
-    await seedInitialAdmin();
   };
 
   const setupAccount = async (email: string, password: string) => {
@@ -111,7 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw err;
     }
     await createUserWithEmailAndPassword(auth, normalized, password);
-    await seedInitialAdmin();
   };
 
   const logout = async () => {
