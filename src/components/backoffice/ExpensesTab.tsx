@@ -26,7 +26,6 @@ export function MoneyBreakdown({
   const result = useMemo(() => analyzeMoney(tickets, book, from, to), [tickets, book, from, to]);
   const rows: { label: string; value: number; tone: string }[] = [
     { label: isAr ? 'المداخيل' : 'Encaissé', value: result.revenue, tone: 'text-emerald-300' },
-    { label: isAr ? 'تكلفة القطع' : 'Pièces', value: -result.parts, tone: 'text-amber-300' },
     { label: isAr ? 'ربح بعد القطع' : 'Après pièces', value: result.afterParts, tone: 'text-blue-300' },
     { label: isAr ? 'إيجار الشهر' : 'Loyer du mois', value: -result.rent, tone: 'text-rose-300' },
     ...result.wages.map((line) => ({
