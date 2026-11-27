@@ -268,6 +268,9 @@ export default function DashboardTab({ language, bookings, historyBookings, tech
         />
       </div>
 
+      {/* Money of the day (parts cost, profit, expenses, net): owner only, like the Expenses tab. */}
+      {isAdmin && <DailyProfitPanel language={language} tickets={stats.tickets} />}
+
       {/* Secondary KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800 flex items-center gap-3">
@@ -307,9 +310,6 @@ export default function DashboardTab({ language, bookings, historyBookings, tech
           </div>
         </div>
       </div>
-
-      {/* Money is for the owner only (same as the Expenses tab). */}
-      {isAdmin && <DailyProfitPanel language={language} tickets={stats.tickets} />}
 
       {isAdmin && (
         <MoneyBreakdown

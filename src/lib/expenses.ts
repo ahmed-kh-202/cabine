@@ -212,6 +212,8 @@ export function analyzeMoney(
 
 export interface DayMoney {
   day: string;
+  /** Spare-part cost of that day's repairs (same partCost the profit uses). */
+  parts: number;
   /** Repair profit of the day: money taken minus the parts of those repairs. */
   profit: number;
   /** Daily expenses entered for that day (cleaning, broken part, …). */
@@ -226,10 +228,11 @@ export interface DayMoney {
  */
 export function dailyMoney(tickets: MoneyTicket[], book: ExpenseBook, from: string, to: string): DayMoney[] {
   const days = eachDate(from, to);
-  const byDay = new Map<string, DayMoney>(days.map((day) => [day, { day, profit: 0, expenses: 0, net: 0 }]));
+  const byDay = new Map<string, DayMoney>(days.map((day) => [day, { day, parts: 0, profit: 0, expenses: 0, net: 0 }]));
   for (const ticket of tickets) {
     const row = byDay.get(realizedDay(ticket));
     if (!row) continue;
+    row.parts += ticket.partCost || 0;
     row.profit += realizedAmount(ticket) - (ticket.partCost || 0);
   }
   for (const line of book.daily) {
@@ -238,6 +241,6 @@ export function dailyMoney(tickets: MoneyTicket[], book: ExpenseBook, from: stri
   }
   return days.map((day) => {
     const row = byDay.get(day)!;
-    return { day, profit: roundMoney(row.profit), expenses: roundMoney(row.expenses), net: roundMoney(row.profit - row.expenses) };
+    return { day, parts: roundMoney(row.parts), profit: roundMoney(row.profit), expenses: roundMoney(row.expenses), net: roundMoney(row.profit - row.expenses) };
   });
 }
