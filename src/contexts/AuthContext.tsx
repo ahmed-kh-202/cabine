@@ -7,11 +7,15 @@ import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
 import { auth } from '../firebase';
-import { isWhitelistedAdmin, normalizeEmail } from '../lib/adminService';
+import { getStaffRole, isWhitelistedAdmin, normalizeEmail, StaffRole } from '../lib/adminService';
 
 interface AuthContextValue {
   user: User | null;
+  /** Signed-in admin or technician. */
+  isStaff: boolean;
+  /** Signed-in user whose role is admin (not a technician). */
   isAdmin: boolean;
+  role: StaffRole | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   setupAccount: (email: string, password: string) => Promise<void>;
@@ -64,24 +68,24 @@ function mapAuthError(code: string, isAr: boolean): string {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [role, setRole] = useState<StaffRole | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser?.email) {
-        const allowed = await isWhitelistedAdmin(firebaseUser.email);
-        if (!allowed) {
+        const staffRole = await getStaffRole(firebaseUser.email);
+        if (!staffRole) {
           await signOut(auth);
           setUser(null);
-          setIsAdmin(false);
+          setRole(null);
         } else {
           setUser(firebaseUser);
-          setIsAdmin(true);
+          setRole(staffRole);
         }
       } else {
         setUser(null);
-        setIsAdmin(false);
+        setRole(null);
       }
       setLoading(false);
     });
@@ -117,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAdmin, loading, login, setupAccount, logout }}>
+    <AuthContext.Provider value={{ user, isStaff: role !== null, isAdmin: role === 'admin', role, loading, login, setupAccount, logout }}>
       {children}
     </AuthContext.Provider>
   );

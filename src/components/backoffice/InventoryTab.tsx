@@ -7,7 +7,7 @@ import { Package, Plus, Edit2, Trash2, AlertTriangle, Search, X, Save, ChevronDo
 import { InventoryItem, Language } from '../../types';
 import { PHONE_BRANDS } from '../../data';
 import { db } from '../../firebase';
-import { previewPartsJson, importPartsToInventory, getUnpricedBrandCounts, applyMarginToUnpriced, computeSellPrice, ImportPreview, ImportResult, ImportProgress } from '../../lib/partsPriceImporter';
+import { previewPartsJson, importPartsToInventory, getUnpricedBrandCounts, applyMarginToUnpriced, computeSellPrice, profitMarginPct, ImportPreview, ImportResult, ImportProgress } from '../../lib/partsPriceImporter';
 
 interface InventoryTabProps {
   language: Language;
@@ -93,7 +93,7 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
   };
 
   const runMarginApply = async () => {
-    if (marginPct <= 0 || selectedBrands.length === 0) return;
+    if (marginPct <= 0 || marginPct >= 100 || selectedBrands.length === 0) return;
     setImporting(true);
     setImportError(null);
     setApplyDone(null);
@@ -215,7 +215,7 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
   const getCatInfo = (id: string) => CATEGORIES.find(c => c.id === id) || CATEGORIES[5];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-5">
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
@@ -258,8 +258,7 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
           <div className="divide-y divide-slate-900 max-h-64 overflow-y-auto">
             {priceResults.map(item => {
               const profit = item.sellPrice - item.costPrice;
-              const marginPctView = item.costPrice > 0 && item.sellPrice > 0
-                ? Math.round((profit / item.costPrice) * 100) : null;
+              const marginPctView = profitMarginPct(item.costPrice, item.sellPrice);
               return (
                 <div key={item.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
                   <div className="min-w-0 flex-1">
@@ -275,11 +274,14 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
                       <p className="text-[9px] text-slate-500 uppercase">{isAr ? 'بيع' : 'Vente'}</p>
                       <p className="font-mono text-emerald-400 text-sm font-black">{item.sellPrice} د.ت</p>
                     </div>
-                    <div className="w-12">
-                      <p className="text-[9px] text-slate-500 uppercase">{isAr ? 'ربح' : 'Marge'}</p>
-                      <p className={`font-mono text-xs font-bold ${marginPctView === null ? 'text-slate-600' : 'text-blue-400'}`}>
-                        {marginPctView === null ? '—' : `+${marginPctView}%`}
+                    <div className="min-w-[4.5rem] text-end">
+                      <p className="text-[9px] text-slate-500 uppercase">{isAr ? 'ربح' : 'Bénéfice'}</p>
+                      <p className={`font-mono text-xs font-bold ${item.sellPrice > 0 ? (profit < 0 ? 'text-rose-400' : 'text-blue-400') : 'text-slate-600'}`}>
+                        {item.sellPrice > 0 ? `${profit > 0 ? '+' : ''}${Number(profit.toFixed(1))} د.ت` : '—'}
                       </p>
+                      {marginPctView !== null && (
+                        <p className="text-[9px] text-slate-500 font-mono">{marginPctView}%</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -628,14 +630,16 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
                     <div className="pt-2 border-t border-slate-800 space-y-1">
                       <label className="text-slate-400 font-bold block">{isAr ? 'نسبة الربح على سعر البيع %:' : 'Marge bénéficiaire sur prix de vente % :'}</label>
                       <input
-                        type="number" min="0" max="500" value={marginPct}
-                        onChange={e => setMarginPct(Math.max(0, parseFloat(e.target.value) || 0))}
+                        type="number" min="0" max="99" value={marginPct}
+                        onChange={e => setMarginPct(Math.min(99, Math.max(0, parseFloat(e.target.value) || 0)))}
                         disabled={importing}
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-emerald-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <p className="text-[10px] text-slate-500">
                         {marginPct > 0
-                          ? (isAr ? `سعر البيع = التكلفة × ${(1 + marginPct / 100).toFixed(2)}` : `Prix vente = Coût × ${(1 + marginPct / 100).toFixed(2)}`)
+                          ? (isAr
+                            ? `الربح ${marginPct}% من سعر البيع. شراء 100 د.ت → بيع ${computeSellPrice(100, marginPct)} د.ت`
+                            : `Le bénéfice est ${marginPct}% du prix de vente. Coût 100 → vente ${computeSellPrice(100, marginPct)} TND`)
                           : (isAr ? 'سعر البيع سيبقى 0 (حدّده لاحقًا يدويًا)' : 'Prix de vente laissé à 0 (à définir plus tard)')}
                       </p>
                     </div>
@@ -742,16 +746,16 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
                 <div className="space-y-1">
                   <label className="text-slate-400 font-bold">{isAr ? 'نسبة الربح %:' : 'Marge bénéficiaire % :'}</label>
                   <input
-                    type="number" min="1" max="500" value={marginPct}
-                    onChange={e => setMarginPct(Math.max(0, parseFloat(e.target.value) || 0))}
+                    type="number" min="1" max="99" value={marginPct}
+                    onChange={e => setMarginPct(Math.min(99, Math.max(0, parseFloat(e.target.value) || 0)))}
                     disabled={importing}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 font-mono text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
-                  {marginPct > 0 && (
+                  {marginPct > 0 && marginPct < 100 && (
                     <p className="text-[10px] text-slate-500">
                       {isAr
-                        ? `مثال: قطعة بشراء 100 د.ت → سعر البيع ${computeSellPrice(100, marginPct)} د.ت`
-                        : `Exemple : pièce à 100 TND coût → vente ${computeSellPrice(100, marginPct)} TND`}
+                        ? `مثال: شراء 100 د.ت وربح ${marginPct}% من البيع → ${computeSellPrice(100, marginPct)} د.ت (الربح ${Number((computeSellPrice(100, marginPct) - 100).toFixed(1))} د.ت)`
+                        : `Exemple : coût 100 TND, bénéfice ${marginPct}% du prix de vente → ${computeSellPrice(100, marginPct)} TND (bénéfice ${Number((computeSellPrice(100, marginPct) - 100).toFixed(1))} TND)`}
                     </p>
                   )}
                 </div>
@@ -794,7 +798,7 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
                     className="bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold py-2 px-4 rounded-xl cursor-pointer transition text-xs disabled:opacity-50">
                     {isAr ? 'إغلاق' : 'Fermer'}
                   </button>
-                  <button onClick={runMarginApply} disabled={importing || unpricedLoading || marginPct <= 0 || selectedBrands.length === 0}
+                  <button onClick={runMarginApply} disabled={importing || unpricedLoading || marginPct <= 0 || marginPct >= 100 || selectedBrands.length === 0}
                     className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-2 px-6 rounded-xl cursor-pointer transition flex items-center gap-1.5 text-xs shadow-lg shadow-emerald-600/20">
                     {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     {isAr ? 'تطبيق الهامش' : 'Appliquer la marge'}

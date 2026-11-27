@@ -17,22 +17,28 @@ import { AdminUser } from "../types";
 
 export const INITIAL_ADMIN_EMAIL = "ahmedkhadher202@gmail.com";
 
+export type StaffRole = "admin" | "technician";
+
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function isWhitelistedAdmin(email: string): Promise<boolean> {
+/** Owner email is always an admin. Anyone else must have an admins/{email} doc. */
+export async function getStaffRole(email: string): Promise<StaffRole | null> {
   const normalized = normalizeEmail(email);
-  if (normalized === normalizeEmail(INITIAL_ADMIN_EMAIL)) {
-    return true;
-  }
+  if (normalized === normalizeEmail(INITIAL_ADMIN_EMAIL)) return "admin";
   try {
     const snap = await getDoc(doc(db, "admins", normalized));
-    return snap.exists();
+    if (!snap.exists()) return null;
+    return snap.data().role === "technician" ? "technician" : "admin";
   } catch (err) {
-    console.error("isWhitelistedAdmin check error:", err);
-    return false;
+    console.error("getStaffRole check error:", err);
+    return null;
   }
+}
+
+export async function isWhitelistedAdmin(email: string): Promise<boolean> {
+  return (await getStaffRole(email)) !== null;
 }
 
 // ── Secure account creation via Cloud Functions ─────────────────────────────

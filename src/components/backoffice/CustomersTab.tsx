@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Users, Phone, MapPin, Search, ChevronRight, DollarSign, Wrench, Calendar, X } from 'lucide-react';
 import { Booking, Language } from '../../types';
+import { realizedAmount } from '../../lib/revenue';
 import { TUNISIAN_GOVERNORATES, REPAIR_ISSUES } from '../../data';
 
 interface CustomersTabProps {
@@ -46,7 +47,7 @@ export default function CustomersTab({ language, bookings, onSelectBooking }: Cu
         map[key] = { phone: b.customerPhone, name: b.customerName, governorate: b.governorate, city: b.city, repairs: [], totalSpent: 0, lastVisit: b.createdAt };
       }
       map[key].repairs.push(b);
-      if (b.status === 'delivered') map[key].totalSpent += b.actualPrice || b.estimatedPrice;
+      map[key].totalSpent += realizedAmount(b);
       if (b.createdAt > map[key].lastVisit) map[key].lastVisit = b.createdAt;
     });
     return Object.values(map).sort((a, b) => b.lastVisit.localeCompare(a.lastVisit));
@@ -67,9 +68,9 @@ export default function CustomersTab({ language, bookings, onSelectBooking }: Cu
     : (REPAIR_ISSUES.find(i => i.id === id)?.nameFr || id);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-5">
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {[
           { label: isAr ? 'إجمالي الزبائن' : 'Total Clients', value: customers.length, color: 'text-blue-400' },
           { label: isAr ? 'زبائن متكررون' : 'Clients Fidèles', value: customers.filter(c => c.repairs.length > 1).length, color: 'text-emerald-400' },
@@ -86,9 +87,9 @@ export default function CustomersTab({ language, bookings, onSelectBooking }: Cu
         <input
           value={search} onChange={e => setSearch(e.target.value)}
           placeholder={isAr ? 'ابحث بالاسم، الهاتف، المدينة...' : 'Chercher par nom, tél, ville...'}
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs pl-9 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-300"
+          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs ps-9 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-300"
         />
-        <Search className="absolute left-3 top-3 w-3.5 h-3.5 text-slate-500" />
+        <Search className="absolute start-3 top-3 w-3.5 h-3.5 text-slate-500" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -121,7 +122,7 @@ export default function CustomersTab({ language, bookings, onSelectBooking }: Cu
               <span className="flex items-center gap-1"><Wrench className="w-3 h-3" /> {c.repairs.length} {isAr ? 'إصلاح' : 'réparations'}</span>
               <span className="flex items-center gap-1 text-emerald-400"><DollarSign className="w-3 h-3" /> {c.totalSpent} د.ت</span>
               {c.repairs.length > 1 && <span className="bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-bold">{isAr ? 'زبون وفيّ' : 'Fidèle'}</span>}
-              <span className="ml-auto flex items-center gap-1"><Calendar className="w-3 h-3" />{c.lastVisit.substring(0, 10)}</span>
+              <span className="ms-auto flex items-center gap-1"><Calendar className="w-3 h-3" />{c.lastVisit.substring(0, 10)}</span>
             </div>
           </motion.div>
         ))}
@@ -172,7 +173,7 @@ export default function CustomersTab({ language, bookings, onSelectBooking }: Cu
               </h4>
               <div className="space-y-2">
                 {selectedCustomer.repairs.map(r => (
-                  <div key={r.id} className="bg-slate-900 rounded-xl p-3 border border-slate-800 flex items-center gap-3">
+                  <button key={r.id} type="button" onClick={() => { setSelectedCustomer(null); onSelectBooking?.(r.id); }} className="w-full bg-slate-900 rounded-xl p-3 border border-slate-800 flex items-center gap-3 text-start cursor-pointer hover:border-blue-500/40 transition">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-[10px] text-blue-400 font-bold">{r.id}</span>
@@ -191,11 +192,12 @@ export default function CustomersTab({ language, bookings, onSelectBooking }: Cu
                       <p className="text-xs font-bold text-slate-200 mt-0.5">{r.phoneBrand} {r.phoneModel}</p>
                       <p className="text-[10px] text-slate-500">{issueName(r.issueType)}</p>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <p className="text-sm font-black text-emerald-400 font-mono">{r.actualPrice || r.estimatedPrice} د.ت</p>
                       <p className="text-[10px] text-slate-500">{r.createdAt.substring(0, 10)}</p>
+                      <p className="text-[10px] font-bold text-blue-400">{isAr ? 'فتح الملف' : 'Ouvrir'}</p>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </motion.div>

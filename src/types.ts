@@ -40,6 +40,25 @@ export interface Booking {
     note?: string;
     technicianId?: string;
   }[];
+  /** Workshop ticket number from the live repairs page, e.g. REP-2026-0001. */
+  repairNumber?: string;
+  /** Firestore document id in the live `repairs` collection. */
+  externalId?: string;
+  /** Original live status: NEW, DIAGNOSIS, IN_REPAIR, READY, … */
+  shopStatus?: string;
+  /** Workshop part flag: NONE, TO_BUY, RECEIVED. */
+  partStatus?: string;
+  /** What the spare part cost the shop, in TND. Profit is the repair price minus this. */
+  partCost?: number;
+  /** Set when the live ticket is marked ready or delivered. */
+  completedDate?: string;
+  /** Pickup reminder stored on a delivered workshop ticket. */
+  followUp?: {
+    remindDate?: string | null;
+    deliveredDate?: string | null;
+    status?: string;
+    rescheduled?: boolean;
+  } | null;
 }
 
 export interface BrandModelMap {
@@ -60,7 +79,7 @@ export type Language = 'ar' | 'fr';
 
 export interface AdminUser {
   email: string;
-  role: 'admin';
+  role: 'admin' | 'technician';
   addedBy: string;
   addedAt: string;
 }

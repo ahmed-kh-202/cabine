@@ -121,15 +121,26 @@ export function previewPartsJson(text: string): { rows: InventoryItem[]; preview
 
 /** Apply an optional profit % to sell prices while importing */
 function withMargin(item: InventoryItem, marginPct: number): InventoryItem {
-  if (marginPct <= 0) return item;
+  if (marginPct <= 0 || marginPct >= 100) return item;
   return { ...item, sellPrice: computeSellPrice(item.costPrice, marginPct) };
 }
 
-/** Sell price from cost + margin % — rounded to 0.1 TND, never below cost */
+/**
+ * Sell price so the profit is `marginPct` percent of the selling price.
+ * 30% on a 100 TND cost sells at 142.9, because 42.9 is 30% of 142.9.
+ * Rounded to 0.1 TND. A margin of 0 or of 100+ cannot be a share of the sale, so the cost is returned.
+ */
 export function computeSellPrice(cost: number, marginPct: number): number {
-  const raw = cost * (1 + marginPct / 100);
-  const rounded = Math.round(raw * 10) / 10;
-  return Math.max(rounded, Math.round((cost + 0.5) * 10) / 10);
+  const costRounded = Math.round(Math.max(0, cost) * 10) / 10;
+  if (costRounded <= 0 || marginPct <= 0 || marginPct >= 100) return costRounded;
+  const raw = costRounded / (1 - marginPct / 100);
+  return Math.max(Math.round(raw * 10) / 10, costRounded);
+}
+
+/** Profit as a percent of the selling price. Null when the part has no sell price. */
+export function profitMarginPct(cost: number, sell: number): number | null {
+  if (!(sell > 0)) return null;
+  return Math.round(((sell - cost) / sell) * 100);
 }
 
 /** Brand -> count of items still missing a sell price (uses live Firestore data) */
@@ -151,7 +162,7 @@ export interface MarginApplyProgress {
 }
 
 /**
- * Apply a profit margin % to every unpriced item of the selected brands
+ * Apply a profit percent of the selling price to every unpriced item of the selected brands
  * ("all" = every brand). Only items with sellPrice <= 0 are touched, so
  * prices the admin already set manually are never overwritten.
  */
@@ -161,7 +172,7 @@ export async function applyMarginToUnpriced(
   marginPct: number,
   onProgress?: (p: MarginApplyProgress) => void
 ): Promise<number> {
-  if (marginPct <= 0) return 0;
+  if (marginPct <= 0 || marginPct >= 100) return 0;
   const snap = await getDocs(collection(db, 'inventory'));
   const targets = snap.docs
     .map(d => d.data() as InventoryItem)

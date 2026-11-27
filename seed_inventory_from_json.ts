@@ -26,7 +26,7 @@ import {
   writeBatch,
   Firestore,
 } from 'firebase/firestore';
-import { rowToInventoryItem, type RawPartPrice } from './src/lib/partsPriceImporter';
+import { computeSellPrice, rowToInventoryItem, type RawPartPrice } from './src/lib/partsPriceImporter';
 import { InventoryItem } from './src/types';
 
 // Public web config + DB id are shared with the app (src/firebaseConfig.ts).
@@ -37,13 +37,10 @@ const BATCH_SIZE = 400; // Firestore hard limit is 500 ops per batch
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataPath = resolve(__dirname, 'data', 'pieces_prix_telephones.json');
 
-/** Apply a profit margin to sell price, mirroring computeSellPrice in the importer. */
+/** Profit % is a share of the selling price, same rule as the inventory screen. */
 function withMargin(item: InventoryItem, marginPct: number): InventoryItem {
-  if (marginPct <= 0) return item;
-  const raw = item.costPrice * (1 + marginPct / 100);
-  const rounded = Math.round(raw * 10) / 10;
-  const sell = Math.max(rounded, Math.round((item.costPrice + 0.5) * 10) / 10);
-  return { ...item, sellPrice: sell };
+  if (marginPct <= 0 || marginPct >= 100) return item;
+  return { ...item, sellPrice: computeSellPrice(item.costPrice, marginPct) };
 }
 
 async function main() {

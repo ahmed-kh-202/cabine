@@ -5,12 +5,15 @@ import React, { useMemo, useState } from 'react';
 import { BarChart3, TrendingUp, DollarSign, Wrench, Printer, Award, Archive, Loader2, Download } from 'lucide-react';
 import { Booking, Language, Technician } from '../../types';
 import { REPAIR_ISSUES, TUNISIAN_GOVERNORATES } from '../../data';
+import { localISODate, shiftISODate } from '../../lib/dates';
+import { realizedAmount, realizedDay, roundMoney } from '../../lib/revenue';
+import { MoneyBreakdown } from './ExpensesTab';
 
 interface ReportsTabProps {
   language: Language;
   bookings: Booking[];
   historyBookings: Booking[];
-  loadHistoryBookings: (from: Date, to: Date) => Promise<void>;
+  loadHistoryBookings: (from: Date, to: Date) => Promise<Booking[]>;
   technicians: Technician[];
 }
 
@@ -19,7 +22,7 @@ function SvgBar({ data, maxVal, color = '#3b82f6' }: { data: { label: string; va
   const total = data.length;
   const barW = 400 / total;
   return (
-    <div className="relative h-36">
+    <div className="relative h-36" dir="ltr">
       <svg viewBox="0 0 400 110" className="w-full h-28" preserveAspectRatio="none">
         {/* Grid lines */}
         {[0.25, 0.5, 0.75, 1].map(p => (
@@ -96,30 +99,49 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
   const [histFrom, setHistFrom] = useState(thirtyDaysAgo);
   const [histTo, setHistTo] = useState(today);
   const [histLoading, setHistLoading] = useState(false);
+  const [archiveRows, setArchiveRows] = useState<Booking[] | null>(null);
+
+  const records = useMemo(() => {
+    const seen = new Set<string>();
+    const out: Booking[] = [];
+    for (const b of [...bookings, ...historyBookings]) {
+      if (seen.has(b.id)) continue;
+      seen.add(b.id);
+      out.push(b);
+    }
+    return out;
+  }, [bookings, historyBookings]);
 
   const handleLoadHistory = async () => {
     setHistLoading(true);
     try {
-      await loadHistoryBookings(new Date(histFrom), new Date(histTo + 'T23:59:59'));
+      const rows = await loadHistoryBookings(new Date(histFrom + 'T00:00:00'), new Date(histTo + 'T23:59:59'));
+      setArchiveRows(rows);
     } finally {
       setHistLoading(false);
     }
   };
 
+  const shownArchive = archiveRows ?? historyBookings;
+
   const data = useMemo(() => {
     const days = parseInt(period);
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - days);
-    const periodBookings = bookings.filter(b => new Date(b.createdAt) >= cutoff);
+    const periodBookings = records.filter(b => new Date(b.createdAt) >= cutoff);
     const delivered = periodBookings.filter(b => b.status === 'delivered');
+    const realizedInPeriod = records.filter(b => {
+      const day = realizedDay(b);
+      return !!day && new Date(`${day}T12:00:00`) >= cutoff && realizedAmount(b) > 0;
+    });
 
     // Revenue by day (last 7) or by week (last 30/90)
     const chartData: { label: string; value: number }[] = [];
     if (days === 7) {
       for (let i = 6; i >= 0; i--) {
         const d = new Date(); d.setDate(d.getDate() - i);
-        const ds = d.toISOString().split('T')[0];
-        const v = delivered.filter(b => b.createdAt.startsWith(ds)).reduce((a, b) => a + (b.actualPrice || b.estimatedPrice), 0);
+        const ds = localISODate(d);
+        const v = roundMoney(realizedInPeriod.filter(b => realizedDay(b) === ds).reduce((a, b) => a + realizedAmount(b), 0));
         const days_ar = ['أحد','اثن','ثلا','أربع','خمي','جمع','سبت'];
         const days_fr = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
         chartData.push({ label: isAr ? days_ar[d.getDay()] : days_fr[d.getDay()], value: v });
@@ -129,12 +151,12 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
       for (let i = weeks - 1; i >= 0; i--) {
         const from = new Date(); from.setDate(from.getDate() - (i + 1) * (days / weeks));
         const to = new Date(); to.setDate(to.getDate() - i * (days / weeks));
-        const v = delivered.filter(b => { const d = new Date(b.createdAt); return d >= from && d < to; }).reduce((a, b) => a + (b.actualPrice || b.estimatedPrice), 0);
+        const v = roundMoney(realizedInPeriod.filter(b => { const d = new Date(`${realizedDay(b)}T12:00:00`); return d >= from && d < to; }).reduce((a, b) => a + realizedAmount(b), 0));
         chartData.push({ label: `S${weeks - i}`, value: v });
       }
     }
 
-    const totalRevenue = delivered.reduce((a, b) => a + (b.actualPrice || b.estimatedPrice), 0);
+    const totalRevenue = roundMoney(realizedInPeriod.reduce((a, b) => a + realizedAmount(b), 0));
     const avgTicket = delivered.length ? Math.round(totalRevenue / delivered.length) : 0;
     const completionRate = periodBookings.length ? Math.round((delivered.length / periodBookings.length) * 100) : 0;
 
@@ -152,16 +174,17 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
 
     const techPerf = technicians.map(tech => {
       const done = delivered.filter(b => b.technicianId === tech.id);
-      return { tech, count: done.length, revenue: done.reduce((a, b) => a + (b.actualPrice || b.estimatedPrice), 0) };
+      const mine = realizedInPeriod.filter(b => b.technicianId === tech.id);
+      return { tech, count: done.length, revenue: roundMoney(mine.reduce((a, b) => a + realizedAmount(b), 0)) };
     }).sort((a, b) => b.count - a.count);
 
     return { chartData, totalRevenue, avgTicket, completionRate, delivered: delivered.length, total: periodBookings.length, issueCounts, govCounts, techPerf };
-  }, [bookings, technicians, period, language]);
+  }, [records, technicians, period, language, isAr]);
 
   const periodLabel = (v: string) => v === '7' ? (isAr ? '7 أيام' : '7 jours') : v === '30' ? (isAr ? '30 يوم' : '30 jours') : (isAr ? '3 أشهر' : '3 mois');
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-5">
       {/* Period selector */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="font-extrabold text-white flex items-center gap-2">
@@ -181,7 +204,7 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
           </button>
           <button onClick={() => {
             const headers = ['ID','Date','Client','Telephone','Marque','Modele','Probleme','Statut','Technicien','Prix est.','Prix reel'];
-            const rows = bookings.map(b => {
+            const rows = records.map(b => {
               const tech = technicians.find(t => t.id === b.technicianId);
               return [b.id, b.preferredDate, b.customerName, b.customerPhone, b.phoneBrand, b.phoneModel, b.issueType, b.status, tech ? (tech.nameFr || tech.name) : '', b.estimatedPrice, b.actualPrice ?? ''];
             });
@@ -197,6 +220,14 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
         </div>
       </div>
 
+      <MoneyBreakdown
+        language={language}
+        tickets={records}
+        from={shiftISODate(localISODate(), -(parseInt(period) - 1))}
+        to={localISODate()}
+        title={isAr ? `تحليل ${periodLabel(period)}` : `Analyse ${periodLabel(period)}`}
+      />
+
       {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
@@ -205,13 +236,13 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
           { icon: <TrendingUp className="w-5 h-5 text-amber-400" />, label: isAr ? 'متوسط قيمة الفاتورة' : 'Panier Moyen', value: `${data.avgTicket} د.ت`, color: 'text-amber-400', bar: 'bg-amber-500' },
           { icon: <Award className="w-5 h-5 text-purple-400" />, label: isAr ? 'معدل الإنجاز' : 'Taux de réalisation', value: `${data.completionRate}%`, color: 'text-purple-400', bar: 'bg-purple-500' },
         ].map((s, i) => (
-          <div key={i} className="bg-slate-950 rounded-2xl p-5 border border-slate-800 relative overflow-hidden">
+          <div key={i} className="bg-slate-950 rounded-2xl p-4 border border-slate-800 relative overflow-hidden">
             <div className={`absolute top-0 left-0 h-1 w-full ${s.bar}`} />
             <div className="flex justify-between items-start">
               <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{s.label}</span>
               {s.icon}
             </div>
-            <p className={`text-2xl font-black mt-2 font-mono ${s.color}`}>{s.value}</p>
+            <p className={`text-2xl font-black mt-1 font-mono ${s.color}`}>{s.value}</p>
             <p className="text-[10px] text-slate-600 mt-0.5">{isAr ? `خلال آخر ${periodLabel(period)}` : `Sur les ${periodLabel(period)} derniers`}</p>
           </div>
         ))}
@@ -321,7 +352,7 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
           </div>
         </div>
 
-        {historyBookings.length === 0 ? (
+        {shownArchive.length === 0 ? (
           <p className="text-slate-600 text-xs text-center py-8">
             {isAr
               ? 'اختر فترة زمنية واضغط «تحميل السجل»'
@@ -341,7 +372,7 @@ export default function ReportsTab({ language, bookings, historyBookings, loadHi
                 </tr>
               </thead>
               <tbody>
-                {historyBookings.map(b => (
+                {shownArchive.map(b => (
                   <tr key={b.id} className="border-b border-slate-800/60 hover:bg-slate-900/40 transition">
                     <td className="px-4 py-2 font-mono text-slate-400">{b.id.slice(0, 8)}</td>
                     <td className="px-4 py-2 text-slate-300 font-bold">{b.customerName}</td>

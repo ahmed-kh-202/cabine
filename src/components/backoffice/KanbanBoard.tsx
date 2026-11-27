@@ -131,7 +131,7 @@ export default function KanbanBoard({
       ...target,
       status: toStatus,
       statusLogs: [
-        ...target.statusLogs,
+        ...(target.statusLogs || []),
         {
           status: toStatus,
           timestamp: new Date().toISOString(),
@@ -236,7 +236,7 @@ export default function KanbanBoard({
                         } ${isDragging ? 'opacity-40' : ''}`}
                       >
                         {/* Tracking code */}
-                        <p className="text-[10px] font-mono text-blue-400 font-bold">{b.id}</p>
+                        <p className="text-[10px] font-mono text-blue-400 font-bold">{b.repairNumber || b.id}</p>
 
                         {/* Customer */}
                         <p className="text-xs font-bold text-white mt-0.5 truncate">{b.customerName}</p>

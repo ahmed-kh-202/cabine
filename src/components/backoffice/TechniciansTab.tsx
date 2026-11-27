@@ -7,6 +7,7 @@ import { Users, Plus, Edit2, Trash2, X, Save, CheckCircle, Clock, DollarSign, Wr
 import { Technician, Language, Booking } from '../../types';
 import { REPAIR_ISSUES } from '../../data';
 import { addTechnicianUser } from '../../lib/adminService';
+import { realizedAmount, roundMoney } from '../../lib/revenue';
 
 interface TechniciansTabProps {
   language: Language;
@@ -38,7 +39,7 @@ export default function TechniciansTab({ language, technicians, bookings, onAdd,
       const myBookings = bookings.filter(b => b.technicianId === tech.id);
       const completed = myBookings.filter(b => b.status === 'delivered');
       const active = myBookings.filter(b => ['diagnosing','repairing','ready'].includes(b.status));
-      const revenue = completed.reduce((acc, b) => acc + (b.actualPrice || b.estimatedPrice), 0);
+      const revenue = roundMoney(myBookings.reduce((acc, b) => acc + realizedAmount(b), 0));
       const avgHours = completed.length > 1 ? Math.round(
         completed.reduce((acc, b) => {
           if (b.statusLogs.length < 2) return acc;
@@ -137,9 +138,9 @@ export default function TechniciansTab({ language, technicians, bookings, onAdd,
   const issueName = (id: string) => isAr ? (REPAIR_ISSUES.find(i => i.id === id)?.nameAr?.split(' ')[0] || id) : (REPAIR_ISSUES.find(i => i.id === id)?.nameFr?.split(' ')[0] || id);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-5">
       {/* Summary */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         {[
           { label: isAr ? 'إجمالي التقنيين' : 'Total Techniciens', value: technicians.length, color: 'text-blue-400' },
           { label: isAr ? 'نشطون' : 'Actifs', value: technicians.filter(t => t.status === 'active').length, color: 'text-emerald-400' },

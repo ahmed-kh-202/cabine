@@ -32,6 +32,14 @@ export const TUNISIAN_GOVERNORATES = [
   { id: 'kebili', nameAr: 'قبلي', nameFr: 'Kébili' },
 ];
 
+/** Same windows the public booking wizard offers. The workshop calendar must use these ids. */
+export const APPOINTMENT_SLOTS = [
+  { id: '09:00 - 11:00', labelAr: 'الضحوة', labelFr: 'Matin' },
+  { id: '11:00 - 13:00', labelAr: 'الظهر', labelFr: 'Midi' },
+  { id: '14:00 - 16:00', labelAr: 'بعد الضهر', labelFr: 'Après-midi' },
+  { id: '16:00 - 18:00', labelAr: 'العشية', labelFr: 'Soir' },
+];
+
 export const PHONE_BRANDS = [
   'Apple',
   'Samsung',

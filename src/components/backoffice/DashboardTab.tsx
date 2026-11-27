@@ -8,25 +8,37 @@ import {
   AlertTriangle, Wrench, Users, Package, BarChart3, Timer
 } from 'lucide-react';
 import { Booking, Language, Technician } from '../../types';
-import { REPAIR_ISSUES, TUNISIAN_GOVERNORATES } from '../../data';
+import { REPAIR_ISSUES } from '../../data';
+import { localISODate } from '../../lib/dates';
+import { analyzeMoney } from '../../lib/expenses';
+import { useExpensesStore } from '../../store/expensesStore';
+import { arrivedDay, pipelineAmount, realizedAmount, realizedDay, roundMoney } from '../../lib/revenue';
+import { MoneyBreakdown } from './ExpensesTab';
+import { useShopRepairsStore, workshopBucket } from '../../store/shopRepairsStore';
 
 interface DashboardTabProps {
   language: Language;
   bookings: Booking[];
+  historyBookings: Booking[];
   technicians: Technician[];
+  onOpenBooking?: (id: string) => void;
+  onShowInProgress?: () => void;
 }
 
 function StatCard({
-  label, value, sub, icon, color, trend
+  label, value, sub, icon, color, trend, onClick
 }: {
   label: string; value: string | number; sub?: string;
   icon: React.ReactNode; color: string; trend?: number;
+  onClick?: () => void;
 }) {
   return (
-    <motion.div
+    <motion.button
+      type="button"
+      onClick={onClick}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-slate-950 p-5 rounded-2xl border border-slate-800 shadow-lg relative overflow-hidden group hover:border-slate-700 transition-all"
+      className={`bg-slate-950 p-4 rounded-2xl border border-slate-800 shadow-lg relative overflow-hidden group hover:border-slate-700 transition-all text-start w-full ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className={`absolute top-0 left-0 h-1 w-full ${color}`} />
       <div className="flex justify-between items-start">
@@ -35,7 +47,7 @@ function StatCard({
           {icon}
         </div>
       </div>
-      <span className="text-3xl font-extrabold text-white mt-3 block font-mono">{value}</span>
+      <span className="text-2xl font-black text-white mt-1 block font-mono">{value}</span>
       {sub && <span className="text-[10px] text-slate-500 block mt-1">{sub}</span>}
       {trend !== undefined && (
         <div className={`mt-2 text-[10px] font-bold flex items-center gap-1 ${trend >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -43,48 +55,33 @@ function StatCard({
           {trend >= 0 ? '+' : ''}{trend}% vs mois dernier
         </div>
       )}
-    </motion.div>
+    </motion.button>
   );
 }
 
-// Simple SVG bar chart
-function RevenueBarChart({ data, language }: { data: { label: string; value: number }[]; language: Language }) {
+// Columns stay left-to-right so the amount, the bar, and the day stay together.
+// A square-root scale keeps a small day visible next to a much larger one.
+function RevenueBarChart({ data }: { data: { label: string; value: number }[]; language: Language }) {
   const max = Math.max(...data.map(d => d.value), 1);
-  const barW = 100 / data.length;
   return (
-    <div className="relative h-40">
-      <svg viewBox="0 0 400 120" className="w-full h-full" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.5" />
-          </linearGradient>
-        </defs>
-        {data.map((d, i) => {
-          const h = (d.value / max) * 100;
-          const x = i * (400 / data.length) + 3;
-          const w = (400 / data.length) - 6;
-          return (
-            <g key={i}>
-              <rect
-                x={x} y={120 - h} width={w} height={h}
-                fill="url(#barGrad)" rx="3"
-                className="hover:opacity-80 transition-opacity"
+    <div className="flex h-48 items-end gap-1.5 sm:gap-2" dir="ltr">
+      {data.map((d, i) => {
+        const height = d.value > 0 ? Math.max(14, Math.sqrt(d.value / max) * 100) : 0;
+        return (
+          <div key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <span className="min-h-4 text-center text-[10px] font-bold font-mono leading-none text-slate-200 tabular-nums">
+              {d.value > 0 ? d.value : ''}
+            </span>
+            <div className="flex h-32 w-full items-end rounded-md bg-slate-900/80">
+              <div
+                className="w-full rounded-md bg-gradient-to-t from-blue-700 to-blue-400"
+                style={{ height: `${height}%` }}
               />
-              {d.value > 0 && (
-                <text x={x + w / 2} y={115 - h} textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="bold">
-                  {d.value > 0 ? `${d.value}TND` : ''}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      <div className="flex justify-between mt-1 px-1">
-        {data.map((d, i) => (
-          <span key={i} className="text-[9px] text-slate-500 font-bold">{d.label}</span>
-        ))}
-      </div>
+            </div>
+            <span className="text-[10px] font-bold text-slate-400">{d.label}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -135,46 +132,58 @@ function IssueDonut({ data, language }: { data: { label: string; count: number; 
   );
 }
 
-export default function DashboardTab({ language, bookings, technicians }: DashboardTabProps) {
+export default function DashboardTab({ language, bookings, historyBookings, technicians, onOpenBooking, onShowInProgress }: DashboardTabProps) {
   const isAr = language === 'ar';
+  const shopLoading = useShopRepairsStore((state) => state.loading);
+  const shopError = useShopRepairsStore((state) => state.error);
+  const expenseBook = useExpensesStore((state) => state.book);
 
   const stats = useMemo(() => {
-    const total = bookings.length;
-    const pending = bookings.filter(b => b.status === 'pending').length;
-    const active = bookings.filter(b => ['diagnosing', 'repairing'].includes(b.status)).length;
-    const ready = bookings.filter(b => b.status === 'ready').length;
-    const completed = bookings.filter(b => b.status === 'delivered').length;
-    const cancelled = bookings.filter(b => b.status === 'cancelled').length;
-    const revenue = bookings.reduce((acc, b) => b.status === 'delivered' ? acc + (b.actualPrice || b.estimatedPrice) : acc, 0);
-    const pending_revenue = bookings.filter(b => ['pending','diagnosing','repairing','ready'].includes(b.status))
-      .reduce((acc, b) => acc + (b.estimatedPrice || 0), 0);
+    const seen = new Set<string>();
+    const all: typeof bookings = [];
+    for (const ticket of [...bookings, ...historyBookings]) {
+      if (seen.has(ticket.id)) continue;
+      seen.add(ticket.id);
+      all.push(ticket);
+    }
+    const bucketOf = (status: ReturnType<typeof workshopBucket>) => all.filter((ticket) => workshopBucket(ticket) === status);
+    const delivered = bucketOf('delivered');
+    const total = all.length;
+    const pending = bucketOf('pending').length;
+    const active = bucketOf('active').length;
+    const ready = bucketOf('ready').length;
+    const completed = delivered.length;
+    const cancelled = bucketOf('cancelled').length;
+    const revenue = roundMoney(all.reduce((acc, b) => acc + realizedAmount(b), 0));
+    const pending_revenue = roundMoney(bookings.reduce((acc, b) => acc + pipelineAmount(b), 0));
 
-    // Avg turnaround time for delivered
-    const delivered = bookings.filter(b => b.status === 'delivered' && b.statusLogs.length >= 2);
-    const avgHours = delivered.length > 0 ? Math.round(
-      delivered.reduce((acc, b) => {
+    const withLogs = delivered.filter(b => (b.statusLogs?.length || 0) >= 2);
+    const avgHours = withLogs.length > 0 ? Math.round(
+      withLogs.reduce((acc, b) => {
         const first = new Date(b.statusLogs[0].timestamp).getTime();
         const last = new Date(b.statusLogs[b.statusLogs.length - 1].timestamp).getTime();
         return acc + (last - first) / 3600000;
-      }, 0) / delivered.length
+      }, 0) / withLogs.length
     ) : 0;
 
-    // Today's queue
-    const today = new Date().toISOString().split('T')[0];
-    const todayBookings = bookings.filter(b => b.preferredDate === today || b.createdAt.startsWith(today));
+    const today = localISODate();
+    const todayPhones = all
+      .filter((ticket) => ticket.status !== 'cancelled' && arrivedDay(ticket) === today)
+      .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
 
-    // Last 7 days revenue breakdown
+    const dayAr = ['أحد', 'اثن', 'ثلا', 'أربع', 'خمي', 'جمع', 'سبت'];
+    const dayFr = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
     const days7: { label: string; value: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
-      const dayRevenue = bookings
-        .filter(b => b.status === 'delivered' && b.createdAt.startsWith(dateStr))
-        .reduce((acc, b) => acc + (b.actualPrice || b.estimatedPrice), 0);
+      const dateStr = localISODate(d);
+      const dayRevenue = all
+        .filter(b => realizedDay(b) === dateStr)
+        .reduce((acc, b) => acc + realizedAmount(b), 0);
       days7.push({
-        label: ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][d.getDay()],
-        value: dayRevenue
+        label: isAr ? dayAr[d.getDay()] : dayFr[d.getDay()],
+        value: roundMoney(dayRevenue)
       });
     }
 
@@ -198,17 +207,34 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
       if (b.technicianId) techLoad[b.technicianId] = (techLoad[b.technicianId] || 0) + 1;
     });
 
-    return { total, pending, active, ready, completed, cancelled, revenue, pending_revenue, avgHours, todayBookings, days7, issueDonut, techLoad };
-  }, [bookings, language]);
+    return { total, pending, active, ready, completed, cancelled, revenue, pending_revenue, avgHours, todayPhones, days7, issueDonut, techLoad, delivered, tickets: all };
+  }, [bookings, historyBookings, language, isAr]);
+
+  const todayProfit = useMemo(
+    () => analyzeMoney(stats.tickets, expenseBook, localISODate(), localISODate(), { rent: false, weekly: false }).net,
+    [stats.tickets, expenseBook],
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="w-full space-y-5">
+      {shopError && (
+        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-300">
+          {isAr ? 'تعذر قراءة ملفات الورشة، لذلك العدادات تبقى فارغة.' : 'Les dossiers atelier sont illisibles, les compteurs restent vides.'}
+        </p>
+      )}
       {/* KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <StatCard
+          label={isAr ? 'تليفونات اليوم' : 'Téléphones du jour'}
+          value={shopLoading ? '…' : stats.todayPhones.length}
+          sub={isAr ? `ربح اليوم ${todayProfit} د.ت` : `Bénéfice du jour ${todayProfit} TND`}
+          icon={<Smartphone className="w-4 h-4 text-sky-400" />}
+          color="bg-sky-500"
+        />
         <StatCard
           label={isAr ? 'إجمالي الطلبات' : 'Total Dossiers'}
           value={stats.total}
-          sub={isAr ? 'كامل قاعدة البيانات' : 'Tous les dossiers'}
+          sub={isAr ? 'النشطة والمسلّمة الأخيرة' : 'File active + dossiers clos récents'}
           icon={<Smartphone className="w-4 h-4 text-blue-400" />}
           color="bg-blue-500"
         />
@@ -221,9 +247,12 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
         />
         <StatCard
           label={isAr ? 'جاري العمل عليها' : 'En Cours'}
-          value={stats.active}
-          sub={isAr ? 'تحت التشخيص والإصلاح' : 'Diagnostic + Réparation'}
+          value={shopLoading ? '…' : stats.active}
+          sub={shopLoading
+            ? (isAr ? 'جارٍ قراءة الورشة…' : 'Lecture de l\'atelier…')
+            : (isAr ? 'اضغط لرؤية الكل' : 'Appuyer pour tout voir')}
           icon={<Activity className="w-4 h-4 text-purple-400" />}
+          onClick={onShowInProgress}
           color="bg-purple-500"
         />
         <StatCard
@@ -243,7 +272,7 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
           </div>
           <div>
             <p className="text-xs text-slate-400">{isAr ? 'مسلمة بنجاح' : 'Livrés'}</p>
-            <p className="text-xl font-black text-white font-mono">{stats.completed}</p>
+            <p className="text-xl font-black text-white font-mono">{shopLoading ? '…' : stats.completed}</p>
           </div>
         </div>
         <div className="bg-slate-950 rounded-2xl p-4 border border-slate-800 flex items-center gap-3">
@@ -274,6 +303,14 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
           </div>
         </div>
       </div>
+
+      <MoneyBreakdown
+        language={language}
+        tickets={stats.tickets}
+        from={`${localISODate().slice(0, 8)}01`}
+        to={localISODate()}
+        title={isAr ? 'تحليل هذا الشهر' : 'Analyse de ce mois'}
+      />
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -310,18 +347,18 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
           <div className="flex items-center gap-2 mb-4">
             <Clock className="w-4 h-4 text-amber-400" />
             <h3 className="font-bold text-sm text-slate-200">
-              {isAr ? 'مواعيد اليوم' : 'File d\'attente du jour'}
+              {isAr ? 'تليفونات وصلت اليوم' : 'Téléphones arrivés aujourd\'hui'}
             </h3>
-            <span className="ml-auto bg-amber-500/20 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
-              {stats.todayBookings.length}
+            <span className="ms-auto bg-sky-500/20 text-sky-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
+              {stats.todayPhones.length}
             </span>
           </div>
-          {stats.todayBookings.length === 0 ? (
-            <p className="text-slate-600 text-xs text-center py-6">{isAr ? 'لا مواعيد مسجلة اليوم' : 'Aucun rendez-vous aujourd\'hui'}</p>
+          {stats.todayPhones.length === 0 ? (
+            <p className="text-slate-600 text-xs text-center py-6">{isAr ? 'ما وصل حتى تليفون اليوم' : 'Aucun téléphone arrivé aujourd\'hui'}</p>
           ) : (
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-              {stats.todayBookings.map(b => (
-                <div key={b.id} className="flex items-center gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800">
+              {stats.todayPhones.map(b => (
+                <button key={b.id} type="button" onClick={() => onOpenBooking?.(b.id)} className="flex w-full items-center gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800 text-start cursor-pointer hover:border-blue-500/40 transition">
                   <div className={`w-2 h-2 rounded-full shrink-0 ${
                     b.status === 'pending' ? 'bg-amber-400' :
                     b.status === 'diagnosing' ? 'bg-blue-400' :
@@ -333,7 +370,7 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
                     <p className="text-[10px] text-slate-500">{b.phoneBrand} {b.phoneModel}</p>
                   </div>
                   <span className="text-[10px] text-slate-400 font-mono shrink-0">{b.preferredTimeSlot.split('-')[0]}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -353,7 +390,7 @@ export default function DashboardTab({ language, bookings, technicians }: Dashbo
             <div className="space-y-3">
               {technicians.filter(t => t.status === 'active').map(tech => {
                 const load = stats.techLoad[tech.id] || 0;
-                const completed = bookings.filter(b => b.technicianId === tech.id && b.status === 'delivered').length;
+                const completed = stats.delivered.filter(b => b.technicianId === tech.id).length;
                 return (
                   <div key={tech.id} className="space-y-1.5">
                     <div className="flex items-center gap-2">

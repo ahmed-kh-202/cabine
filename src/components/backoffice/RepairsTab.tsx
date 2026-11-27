@@ -1,7 +1,7 @@
 /**
  * RepairsTab — Enhanced repair management with Kanban, IMEI, technician assignment, invoice
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   FileText, Search, Download, Plus, Eye, Trash2, X, Send, MessageSquare,
@@ -15,15 +15,21 @@ import ThermalReceiptModal from './ThermalReceiptModal';
 import { useTranslation } from '../../contexts/I18nContext';
 import { loadLocalShopSettings } from '../../lib/shop';
 import { CHANNELS, renderTemplate, templateForStatus, whatsappLink, smsLink } from '../../lib/notify';
+import { arrivedDay, jobProfit, jobSale } from '../../lib/revenue';
+import { localISODate } from '../../lib/dates';
 import { generateTrackingId } from '../../store/bookingsStore';
+import { isShopStatus, localToShop, SHOP_STATUSES, SHOP_TO_LOCAL, ShopStatus, ticketMatchesStatus, useShopRepairsStore, RepairListFilter } from '../../store/shopRepairsStore';
 
 interface RepairsTabProps {
   language: Language;
   bookings: Booking[];
   technicians: Technician[];
   inventory: InventoryItem[];
+  archive?: Booking[];
+  focusId?: string | null;
+  initialStatusFilter?: RepairListFilter;
   onUpdateBooking: (b: Booking) => void;
-  onAddBooking: (b: Booking) => void;
+  onAddBooking: (b: Booking) => Promise<void> | void;
   onDeleteBooking: (id: string) => void;
 }
 
@@ -39,11 +45,24 @@ const STATUS_CONFIG: Record<RepairStatus, { color: string; bg: string; border: s
 };
 
 export default function RepairsTab({
-  language, bookings, technicians, inventory,
-  onUpdateBooking, onAddBooking, onDeleteBooking
+  language, bookings, archive = [], technicians, inventory,
+  focusId, initialStatusFilter = 'all', onUpdateBooking, onAddBooking, onDeleteBooking
 }: RepairsTabProps) {
   const { t } = useTranslation();
   const isAr = language === 'ar';
+  const shopLoading = useShopRepairsStore((state) => state.loading);
+  const shopError = useShopRepairsStore((state) => state.error);
+
+  const SHOP_STATUS_LABEL: Record<string, { ar: string; fr: string }> = {
+    NEW: { ar: 'جديد', fr: 'Nouveau' },
+    DIAGNOSIS: { ar: 'تشخيص', fr: 'Diagnostic' },
+    PART_TO_BUY: { ar: 'قطعة للشراء', fr: 'Pièce à acheter' },
+    PART_RECEIVED: { ar: 'القطعة وصلت', fr: 'Pièce reçue' },
+    IN_REPAIR: { ar: 'في التصليح', fr: 'En réparation' },
+    READY: { ar: 'جاهز', fr: 'Prêt' },
+    DELIVERED: { ar: 'تم التسليم', fr: 'Livré' },
+    CANCELLED: { ar: 'ملغى', fr: 'Annulé' },
+  };
 
   const STATUS_META = useMemo(() => ({
     pending:    { ar: 'طلب وصل',   fr: 'Reçu',        label: t('status.pending'),    ...STATUS_CONFIG.pending },
@@ -56,7 +75,7 @@ export default function RepairsTab({
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [govFilter, setGovFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showWalkIn, setShowWalkIn] = useState(false);
@@ -66,22 +85,48 @@ export default function RepairsTab({
   // Walk-in form state
   const [walkIn, setWalkIn] = useState({
     name: '', phone: '', brand: 'Apple', model: '', issue: 'screen',
-    desc: '', gov: 'tunis', city: '', price: 100, imei: ''
+    desc: '', gov: 'gabes', city: '', price: 100, imei: ''
   });
+  const [walkInError, setWalkInError] = useState('');
+  const [walkInSaved, setWalkInSaved] = useState('');
 
-  const filtered = useMemo(() => bookings.filter(b => {
+  useEffect(() => {
+    if (focusId) setSelectedId(focusId);
+  }, [focusId]);
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
+
+  const pool = useMemo(() => {
+    const ids = new Set(bookings.map(b => b.id));
+    return [...bookings, ...archive.filter(b => !ids.has(b.id))];
+  }, [bookings, archive]);
+
+  const filtered = useMemo(() => pool.filter(b => {
     const q = searchTerm.toLowerCase();
-    const matchSearch = b.customerName.toLowerCase().includes(q) || b.customerPhone.includes(q) ||
-      b.id.toLowerCase().includes(q) || b.phoneModel.toLowerCase().includes(q) ||
-      (b.imei || '').toLowerCase().includes(q);
-    return matchSearch && (statusFilter === 'all' || b.status === statusFilter) && (govFilter === 'all' || b.governorate === govFilter);
-  }), [bookings, searchTerm, statusFilter, govFilter]);
+    const matchSearch = !q || [b.customerName, b.customerPhone, b.id, b.repairNumber || '', b.phoneModel, b.imei || '']
+      .some(value => value.toLowerCase().includes(q));
+    const matchGov = govFilter === 'all' || b.governorate === govFilter;
+    return matchSearch && matchGov && ticketMatchesStatus(b, statusFilter);
+  }), [pool, searchTerm, statusFilter, govFilter]);
 
-  const selectedBooking = useMemo(() => bookings.find(b => b.id === selectedId) || null, [bookings, selectedId]);
+  const queue = useMemo(() => pool
+    .filter((b) => b.status !== 'delivered' && b.status !== 'cancelled')
+    .sort((a, b) => {
+      const key = (item: Booking) => `${(item.preferredDate || item.createdAt || '').slice(0, 10)}|${item.createdAt || ''}|${item.id}`;
+      return key(a).localeCompare(key(b));
+    }), [pool]);
 
-  const handleStatusChange = (bookingId: string, newStatus: RepairStatus) => {
-    const target = bookings.find(b => b.id === bookingId);
-    if (!target) return;
+  const openNext = () => {
+    const index = queue.findIndex((item) => item.id === selectedId);
+    const next = index < 0 ? queue[0] : queue[index + 1];
+    if (next) setSelectedId(next.id);
+  };
+
+  const selectedBooking = useMemo(() => pool.find(b => b.id === selectedId) || null, [pool, selectedId]);
+
+  const withStatus = (target: Booking, newStatus: RepairStatus, shopStatus?: ShopStatus) => {
     const logMessages: Record<string, { ar: string; fr: string }> = {
       diagnosing: { ar: 'فتحنا التليفون وتنقّرنا على العطب.', fr: 'Téléphone en cours d\'inspection technique.' },
       repairing:  { ar: 'لقينا قطع الغيار وبدينا في التصليح.', fr: 'Réparation en cours, pièces certifiées utilisées.' },
@@ -102,15 +147,27 @@ export default function RepairsTab({
     const updated: Booking = {
       ...target,
       status: newStatus,
+      ...(shopStatus ? { shopStatus } : {}),
       ...(warrantyExpiry ? { warrantyExpiry, warrantyDays: issueData?.warrantyDays } : {}),
-      statusLogs: [...target.statusLogs, {
+      statusLogs: [...(target.statusLogs || []), {
         status: newStatus,
         timestamp: new Date().toISOString(),
-        note: logMessages[newStatus] ? (isAr ? logMessages[newStatus].ar : logMessages[newStatus].fr) : ''
+        note: shopStatus || (logMessages[newStatus] ? (isAr ? logMessages[newStatus].ar : logMessages[newStatus].fr) : '')
       }]
     };
     onUpdateBooking(updated);
-    triggerNotification(updated, newStatus);
+  };
+
+  const handleStatusChange = (bookingId: string, newStatus: RepairStatus) => {
+    const target = pool.find(b => b.id === bookingId);
+    if (!target) return;
+    withStatus(target, newStatus, target.externalId ? localToShop(newStatus) : undefined);
+  };
+
+  const handleShopStatusChange = (bookingId: string, shopStatus: ShopStatus) => {
+    const target = pool.find(b => b.id === bookingId);
+    if (!target || target.shopStatus === shopStatus) return;
+    withStatus(target, SHOP_TO_LOCAL[shopStatus], shopStatus);
   };
 
   // Prepare a customer message from the saved templates (Settings tab) and
@@ -121,9 +178,10 @@ export default function RepairsTab({
     setNotification({ phone: b.customerPhone, name: b.customerName, text: renderTemplate(tpl, b) });
   };
 
-  const handleAddWalkIn = (e: React.FormEvent) => {
+  const handleAddWalkIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!walkIn.name.trim() || !walkIn.phone.trim()) return;
+    setWalkInError('');
     const id = generateTrackingId();
     const now = new Date().toISOString();
     const newBooking: Booking = {
@@ -137,10 +195,14 @@ export default function RepairsTab({
       imei: walkIn.imei.trim() || undefined, createdAt: now,
       statusLogs: [{ status: 'pending', timestamp: now, note: isAr ? 'تسجيل حريف مباشر بالورشة.' : 'Client enregistré directement au comptoir.' }]
     };
-    onAddBooking(newBooking);
-    setSelectedId(id);
-    setShowWalkIn(false);
-    setWalkIn({ name: '', phone: '', brand: 'Apple', model: '', issue: 'screen', desc: '', gov: 'tunis', city: '', price: 100, imei: '' });
+    try {
+      await onAddBooking(newBooking);
+      setSelectedId(id);
+      setWalkInSaved(newBooking.customerName);
+      setWalkIn({ name: '', phone: '', brand: 'Apple', model: '', issue: 'screen', desc: '', gov: 'gabes', city: '', price: 100, imei: '' });
+    } catch {
+      setWalkInError(isAr ? 'ما تسجّلش الملف. عاود المحاولة.' : "Le dossier n'a pas été enregistré. Réessayez.");
+    }
   };
 
   const handleDownloadCSV = () => {
@@ -159,7 +221,7 @@ export default function RepairsTab({
   const techName = (id?: string) => id ? (technicians.find(t => t.id === id)?.name || id) : '—';
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-5">
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex items-center gap-2">
@@ -172,9 +234,12 @@ export default function RepairsTab({
             <LayoutGrid className="w-4 h-4" />
           </button>
           <span className="text-xs text-slate-500">{filtered.length} {isAr ? 'طلب' : 'dossiers'}</span>
+          <span className="text-xs font-bold text-sky-300 bg-sky-500/10 border border-sky-500/20 rounded-full px-2 py-1">
+            {isAr ? 'وصل اليوم' : 'Arrivés'} {pool.filter((item) => item.status !== 'cancelled' && arrivedDay(item) === localISODate()).length}
+          </span>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={() => setShowWalkIn(true)}
+          <button onClick={() => { setWalkInSaved(''); setShowWalkIn(true); }}
             className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition flex items-center gap-1 shadow-lg shadow-emerald-600/20">
             <Plus className="w-4 h-4" />{isAr ? 'حريف مباشر' : 'Client direct'}
           </button>
@@ -190,13 +255,17 @@ export default function RepairsTab({
         <div className="relative">
           <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
             placeholder={isAr ? 'بحث بالاسم، الهاتف، الكود، IMEI...' : 'Nom, tél, code, IMEI...'}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs pl-8 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-300" />
-          <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-500" />
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs ps-8 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-300" />
+          <Search className="absolute start-2.5 top-2.5 w-3.5 h-3.5 text-slate-500" />
         </div>
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as RepairListFilter)}
           className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-300">
           <option value="all">{isAr ? 'جميع الحالات' : 'Tous les statuts'}</option>
-          {STATUS_ORDER.map(s => <option key={s} value={s}>{isAr ? STATUS_META[s].ar : STATUS_META[s].fr}</option>)}
+          <option value="active">{isAr ? 'جاري العمل عليها' : 'En cours'}</option>
+          {SHOP_STATUSES.map(s => <option key={s} value={s}>{isAr ? SHOP_STATUS_LABEL[s].ar : SHOP_STATUS_LABEL[s].fr}</option>)}
+          {statusFilter !== 'all' && statusFilter !== 'active' && !isShopStatus(statusFilter) && (
+            <option value={statusFilter}>{isAr ? STATUS_META[statusFilter].ar : STATUS_META[statusFilter].fr}</option>
+          )}
         </select>
         <select value={govFilter} onChange={e => setGovFilter(e.target.value)}
           className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-300">
@@ -205,11 +274,46 @@ export default function RepairsTab({
         </select>
       </div>
 
+      {queue.length > 0 && (
+        <div className="bg-slate-950 rounded-2xl border border-slate-800 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-bold text-sm text-white">
+              {isAr ? 'الطلبات بالدور، أول بأول' : 'Dossiers dans l’ordre d’arrivée'}
+            </h3>
+            <button type="button" onClick={openNext}
+              className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold cursor-pointer">
+              {isAr ? 'الطلب التالي' : 'Suivant'}
+            </button>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {queue.slice(0, 24).map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                className={`shrink-0 w-36 rounded-xl border px-2 py-2 text-start cursor-pointer ${
+                  selectedId === item.id ? 'border-blue-500 bg-blue-500/10' : 'border-slate-800 bg-slate-900'
+                }`}
+              >
+                <p className="text-[10px] font-mono text-amber-300">{index + 1}</p>
+                <p className="text-xs font-bold text-white truncate">{item.customerName}</p>
+                <p className="text-[10px] text-slate-400 truncate">{item.phoneModel}</p>
+              </button>
+            ))}
+          </div>
+          {queue.length > 24 && (
+            <p className="text-[10px] text-slate-500">
+              {isAr ? `الأقدم أولاً. الباقي ${queue.length - 24} طلب.` : `${queue.length - 24} dossiers encore après ceux-ci.`}
+            </p>
+          )}
+        </div>
+      )}
+
       {viewMode === 'kanban' ? (
         /* ===== KANBAN VIEW (Drag & Drop) ===== */
         <KanbanBoard
           language={language}
-          bookings={filtered}
+          bookings={filtered.filter(b => b.status !== 'delivered' && b.status !== 'cancelled')}
           technicians={technicians}
           onUpdateBooking={onUpdateBooking}
           onStatusChange={handleStatusChange}
@@ -235,16 +339,21 @@ export default function RepairsTab({
               <tbody className="divide-y divide-slate-900">
                 {filtered.length === 0 ? (
                   <tr><td colSpan={7} className="py-12 text-center text-slate-500 font-bold">
-                    {isAr ? '😔 لم نجد طلبات مطابقة.' : '😔 Aucun dossier correspondant.'}
+                    {shopLoading
+                      ? (isAr ? 'جارٍ تحميل ملفات الورشة…' : 'Chargement des dossiers…')
+                      : shopError
+                        ? (isAr ? 'تعذر قراءة ملفات الورشة. أعد فتح الصفحة بعد تسجيل الدخول.' : 'Impossible de lire les dossiers atelier. Rouvrez la page une fois connecté.')
+                        : (isAr ? '😔 لم نجد طلبات مطابقة.' : '😔 Aucun dossier correspondant.')}
                   </td></tr>
                 ) : filtered.map(b => {
-                  const meta = STATUS_META[b.status];
+                  const meta = STATUS_META[b.status] || STATUS_META.pending;
+                  const shopLabel = b.shopStatus ? SHOP_STATUS_LABEL[b.shopStatus] : undefined;
                   const tech = technicians.find(t => t.id === b.technicianId);
                   return (
                     <tr key={b.id} onClick={() => setSelectedId(b.id)}
                       className={`hover:bg-slate-900/50 transition-colors cursor-pointer ${selectedId === b.id ? 'bg-blue-600/10 border-l-4 border-l-blue-500' : ''}`}>
                       <td className="px-4 py-3">
-                        <p className="font-mono font-bold text-blue-400 text-[11px]">{b.id}</p>
+                        <p className="font-mono font-bold text-blue-400 text-[11px]">{b.repairNumber || b.id}</p>
                         <p className="font-bold text-white text-sm">{b.customerName}</p>
                         <p className="text-[10px] text-slate-500 font-mono">{b.customerPhone}</p>
                         {b.imei && <p className="text-[9px] text-slate-600 font-mono flex items-center gap-0.5"><Hash className="w-2.5 h-2.5" />{b.imei}</p>}
@@ -271,12 +380,14 @@ export default function RepairsTab({
                       </td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${meta.color} ${meta.bg} ${meta.border}`}>
-                          {isAr ? meta.ar : meta.fr}
+                          {shopLabel ? (isAr ? shopLabel.ar : shopLabel.fr) : (isAr ? meta.ar : meta.fr)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-bold text-emerald-400 font-mono text-sm">{b.actualPrice || b.estimatedPrice} د.ت</p>
-                        <p className="text-[10px] text-slate-500">{b.actualPrice ? (isAr ? 'نهائي' : 'Final') : (isAr ? 'تقديري' : 'Estimé')}</p>
+                        <p className="font-bold text-emerald-400 font-mono text-sm">{jobSale(b)} د.ت</p>
+                        <p className={`text-[10px] font-mono font-bold ${jobProfit(b) < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                          {isAr ? 'ربح' : 'Bénéfice'} {jobProfit(b)} د.ت
+                        </p>
                       </td>
                       <td className="px-4 py-3 text-center">
                         <button onClick={e => { e.stopPropagation(); setSelectedId(b.id); }}
@@ -305,7 +416,7 @@ export default function RepairsTab({
             <div className="sticky top-0 bg-slate-950 border-b border-slate-800 p-4 flex items-center justify-between z-10">
               <div>
                 <p className="text-[10px] text-slate-500 uppercase tracking-wider">{isAr ? 'تفاصيل الملف التقني' : 'Fiche Technique'}</p>
-                <h3 className="font-black text-yellow-400 font-mono text-base">{selectedBooking.id}</h3>
+                <h3 className="font-black text-yellow-400 font-mono text-base">{selectedBooking.repairNumber || selectedBooking.id}</h3>
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setShowInvoice(selectedBooking)}
@@ -366,7 +477,19 @@ export default function RepairsTab({
                   {isAr ? 'تحديث الحالة:' : 'Mettre à jour le statut :'}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {STATUS_ORDER.map(st => {
+                  {selectedBooking.externalId ? SHOP_STATUSES.map(st => {
+                    const meta = STATUS_META[SHOP_TO_LOCAL[st]];
+                    const label = SHOP_STATUS_LABEL[st];
+                    const isActive = selectedBooking.shopStatus === st;
+                    return (
+                      <button key={st} onClick={() => handleShopStatusChange(selectedBooking.id, st)}
+                        className={`py-2 px-1 rounded-xl text-[10px] font-bold border transition cursor-pointer text-center ${
+                          isActive ? 'bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20' : `${meta.bg} ${meta.border} ${meta.color} hover:opacity-80`
+                        }`}>
+                        {isAr ? label.ar : label.fr}
+                      </button>
+                    );
+                  }) : STATUS_ORDER.map(st => {
                     const meta = STATUS_META[st];
                     const isActive = selectedBooking.status === st;
                     return (
@@ -412,6 +535,27 @@ export default function RepairsTab({
                   <option value="card">{isAr ? '💳 بطاقة بنكية' : '💳 Carte bancaire'}</option>
                   <option value="virement">{isAr ? '🏦 تحويل بنكي' : '🏦 Virement'}</option>
                 </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-slate-500 font-bold block">{isAr ? 'سعر القطعة' : 'Prix pièce'}</label>
+                    <input type="number" min="0" step="0.1"
+                      value={selectedBooking.partCost || 0}
+                      onChange={e => onUpdateBooking({ ...selectedBooking, partCost: parseFloat(e.target.value) || 0 })}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-2 text-xs font-bold font-mono focus:outline-none focus:ring-2 focus:ring-amber-500 text-amber-300 text-center" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] text-slate-500 font-bold block">{isAr ? 'الربح' : 'Bénéfice'}</label>
+                    <p className={`rounded-xl border border-slate-800 bg-slate-900 px-2 py-2 text-center text-xs font-black font-mono ${jobProfit(selectedBooking) < 0 ? 'text-rose-400' : 'text-blue-300'}`}>
+                      {jobProfit(selectedBooking)} د.ت
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-500">{isAr ? 'الربح = سعر التصليح − سعر القطعة' : 'Bénéfice = prix réparation − prix pièce'}</p>
+                <button type="button" onClick={() => triggerNotification(selectedBooking, selectedBooking.status)}
+                  className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2 px-3 rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 border border-slate-700">
+                  <MessageSquare className="w-3.5 h-3.5 text-yellow-400" />
+                  {isAr ? 'رسالة واتساب أو SMS' : 'Message WhatsApp ou SMS'}
+                </button>
               </div>
 
               {/* Warranty Badge */}
@@ -453,13 +597,16 @@ export default function RepairsTab({
                   {isAr ? 'سجل التحديثات:' : 'Historique des mises à jour :'}
                 </label>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                  {[...selectedBooking.statusLogs].reverse().map((log, i) => {
+                  {[...(selectedBooking.statusLogs || [])].reverse().map((log, i) => {
                     const meta = STATUS_META[log.status];
+                    const shopLabel = log.note ? SHOP_STATUS_LABEL[log.note] : undefined;
+                    const color = meta?.color || 'text-slate-400';
+                    const title = shopLabel ? (isAr ? shopLabel.ar : shopLabel.fr) : meta ? (isAr ? meta.ar : meta.fr) : log.status;
                     return (
                       <div key={i} className="flex gap-2 items-start text-[10px]">
-                        <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${meta.color.replace('text-', 'bg-')}`} />
+                        <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${color.replace('text-', 'bg-')}`} />
                         <div className="flex-1">
-                          <span className={`font-bold ${meta.color}`}>{isAr ? meta.ar : meta.fr}</span>
+                          <span className={`font-bold ${color}`}>{title}</span>
                           {log.note && <p className="text-slate-500 mt-0.5">{log.note}</p>}
                           <p className="text-slate-700 mt-0.5">{new Date(log.timestamp).toLocaleString(isAr ? 'ar-TN' : 'fr-TN')}</p>
                         </div>
@@ -470,14 +617,9 @@ export default function RepairsTab({
               </div>
 
               {/* Actions */}
-              <div className="flex gap-2 border-t border-slate-800 pt-4">
-                <button onClick={() => triggerNotification(selectedBooking, selectedBooking.status)}
-                  className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2 px-3 rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 border border-slate-700">
-                  <MessageSquare className="w-3.5 h-3.5 text-yellow-400" />
-                  {isAr ? 'رسالة للحريف (واتساب / SMS)' : 'Message client (WhatsApp / SMS)'}
-                </button>
+              <div className="border-t border-slate-800 pt-4">
                 <button onClick={() => { if (confirm(isAr ? 'حذف نهائي؟' : 'Supprimer définitivement ?')) { onDeleteBooking(selectedBooking.id); setSelectedId(null); } }}
-                  className="flex-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold py-2 px-3 rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 border border-red-500/20">
+                  className="w-full bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold py-2 px-3 rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 border border-red-500/20">
                   <Trash2 className="w-3.5 h-3.5" />{isAr ? 'حذف الملف' : 'Supprimer'}
                 </button>
               </div>
@@ -503,6 +645,14 @@ export default function RepairsTab({
                 <button onClick={() => setShowWalkIn(false)} className="text-slate-400 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
               </div>
 
+              {walkInError && (
+                <p className="text-xs text-red-300 bg-red-950/40 border border-red-900 rounded-xl px-3 py-2">{walkInError}</p>
+              )}
+              {walkInSaved && (
+                <p className="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-900 rounded-xl px-3 py-2">
+                  {isAr ? `تسجّل ${walkInSaved}. اكتب الطلب اللي بعده.` : `${walkInSaved} est enregistré. Saisissez le suivant.`}
+                </p>
+              )}
               <form onSubmit={handleAddWalkIn} className="space-y-3 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1 col-span-2">
@@ -570,7 +720,7 @@ export default function RepairsTab({
                   </button>
                   <button type="submit"
                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-xl cursor-pointer transition shadow-lg shadow-emerald-600/20">
-                    {isAr ? 'تسجيل' : 'Enregistrer'}
+                    {isAr ? 'تسجيل ثم التالي' : 'Enregistrer, puis le suivant'}
                   </button>
                 </div>
               </form>

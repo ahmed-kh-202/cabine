@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { Booking, Language, RepairStatus } from '../types';
-import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES, FAQ_ITEMS, TESTIMONIALS } from '../data';
+import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES, FAQ_ITEMS, TESTIMONIALS, APPOINTMENT_SLOTS } from '../data';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePricesStore } from '../store/pricesStore';
 import { useBookingsStore, generateTrackingId, PublicTracking } from '../store/bookingsStore';
@@ -56,12 +56,7 @@ interface FrontOfficeProps {
   onNavigateToAdmin: () => void;
 }
 
-const TIME_SLOTS = [
-  { id: '09:00 - 11:00', labelAr: 'الضحوة', labelFr: 'Matin' },
-  { id: '11:00 - 13:00', labelAr: 'الظهر', labelFr: 'Midi' },
-  { id: '14:00 - 16:00', labelAr: 'بعد الضهر', labelFr: 'Après-midi' },
-  { id: '16:00 - 18:00', labelAr: 'العشية', labelFr: 'Soir' },
-];
+const TIME_SLOTS = APPOINTMENT_SLOTS;
 
 const WIZARD_STEPS = [
   { num: 1, ar: 'تليفونك', fr: 'Appareil' },

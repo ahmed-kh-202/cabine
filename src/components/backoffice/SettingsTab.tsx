@@ -97,7 +97,7 @@ export default function SettingsTab({ language }: SettingsTabProps) {
   );
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="w-full space-y-5">
       {/* Shop Info */}
       <Section icon={<Settings className="w-4 h-4 text-blue-400" />} title={isAr ? 'معلومات الورشة' : 'Informations de l\'atelier'}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

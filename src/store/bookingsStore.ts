@@ -20,7 +20,7 @@ import {
   getDoc,
   getDocs,
   writeBatch,
-  Timestamp,
+  limit,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Booking, RepairStatus } from '../types';
@@ -95,7 +95,7 @@ interface BookingsState {
   /** Public: live listener on booked slots (no personal data). */
   initSlots: () => () => void;
   trackBooking: (code: string) => Promise<PublicTracking | null>;
-  loadHistory: (from: Date, to: Date) => Promise<void>;
+  loadHistory: (from: Date, to: Date) => Promise<Booking[]>;
   addBooking: (booking: Booking) => Promise<void>;
   updateBooking: (booking: Booking) => Promise<void>;
   deleteBooking: (id: string) => Promise<void>;
@@ -131,14 +131,21 @@ export const useBookingsStore = create<BookingsState>((set, get) => ({
         // tracking / slot collections existed.
         if (!backfilled && list.length) {
           backfilled = true;
-          const batch = writeBatch(db);
-          list.forEach((b) => {
-            batch.set(doc(db, 'bookingStatus', b.id), stripUndefined(toPublicTracking(b)));
-            batch.set(doc(db, 'bookedSlots', b.id), {
-              date: b.preferredDate, slot: b.preferredTimeSlot, createdAt: b.createdAt,
-            });
-          });
-          batch.commit().catch((e) => console.warn('tracking backfill failed:', e));
+          // Small batches: each staff write calls exists()/get() on admins/{email},
+          // and a batch is limited to 20 of those calls or the whole commit is denied.
+          const CHUNK = 4;
+          void (async () => {
+            for (let i = 0; i < list.length; i += CHUNK) {
+              const batch = writeBatch(db);
+              list.slice(i, i + CHUNK).forEach((b) => {
+                batch.set(doc(db, 'bookingStatus', b.id), stripUndefined(toPublicTracking(b)));
+                batch.set(doc(db, 'bookedSlots', b.id), {
+                  date: b.preferredDate, slot: b.preferredTimeSlot, createdAt: b.createdAt,
+                });
+              });
+              await batch.commit();
+            }
+          })().catch((e) => console.warn('tracking backfill failed:', e));
         }
       },
       (error) => {
@@ -152,8 +159,27 @@ export const useBookingsStore = create<BookingsState>((set, get) => ({
       }
     );
 
+    // Closed jobs are not in the live queue. A recent slice (single-field index)
+    // feeds the dashboard, CRM and reports without a composite index.
+    const closedQuery = query(
+      collection(db, 'bookings'),
+      orderBy('createdAt', 'desc'),
+      limit(400)
+    );
+    const unsubscribeClosed = onSnapshot(
+      closedQuery,
+      (snapshot) => {
+        const closed = snapshot.docs
+          .map((d) => d.data() as Booking)
+          .filter((b) => INACTIVE.includes(b.status));
+        set({ historyBookings: closed });
+      },
+      (err) => console.warn('closed bookings unavailable:', err)
+    );
+
     return () => {
       unsubscribe();
+      unsubscribeClosed();
       set({ isInitialized: false });
     };
   },
@@ -187,21 +213,22 @@ export const useBookingsStore = create<BookingsState>((set, get) => ({
   },
 
   loadHistory: async (from: Date, to: Date) => {
+    const fromIso = from.toISOString();
+    const toIso = to.toISOString();
     try {
-      const fromTs = Timestamp.fromDate(from);
-      const toTs = Timestamp.fromDate(to);
       const q = query(
         collection(db, 'bookings'),
-        where('status', 'in', INACTIVE),
-        where('createdAt', '>=', fromTs.toDate().toISOString()),
-        where('createdAt', '<=', toTs.toDate().toISOString()),
+        where('createdAt', '>=', fromIso),
+        where('createdAt', '<=', toIso),
         orderBy('createdAt', 'desc')
       );
       const snap = await getDocs(q);
-      set({ historyBookings: snap.docs.map((d) => d.data() as Booking) });
+      return snap.docs
+        .map((d) => d.data() as Booking)
+        .filter((b) => INACTIVE.includes(b.status));
     } catch (err) {
       console.error('Error loading history bookings:', err);
-      set({ historyBookings: [] });
+      return [];
     }
   },
 

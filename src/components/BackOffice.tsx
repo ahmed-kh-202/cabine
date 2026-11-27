@@ -6,25 +6,26 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  LayoutDashboard, Wrench, Package, Users, UserCog, BarChart3,
-  Settings, Lock, ArrowLeft, LogOut, AlertTriangle, Menu, X, Mail, ShieldCheck, Sparkles, Calendar
+  LayoutDashboard, Wrench, Users, UserCog, BarChart3,
+  Settings, Lock, ArrowLeft, LogOut, AlertTriangle, Menu, X, Mail, ShieldCheck, Sparkles, Calendar, Wallet
 } from 'lucide-react';
-import { Booking, Language, InventoryItem, Technician } from '../types';
-import { INITIAL_INVENTORY, INITIAL_TECHNICIANS } from '../data';
+import { Booking, Language, Technician } from '../types';
+import { RepairListFilter } from '../store/shopRepairsStore';
+import { useExpensesStore } from '../store/expensesStore';
 import ErrorBoundary from './ErrorBoundary';
 import CabineLogo from './CabineLogo';
 
 const DashboardTab = lazy(() => import('./backoffice/DashboardTab'));
 const RepairsTab = lazy(() => import('./backoffice/RepairsTab'));
 const CalendarTab = lazy(() => import('./backoffice/CalendarTab'));
-const InventoryTab = lazy(() => import('./backoffice/InventoryTab'));
 const CustomersTab = lazy(() => import('./backoffice/CustomersTab'));
 const TechniciansTab = lazy(() => import('./backoffice/TechniciansTab'));
 const ReportsTab = lazy(() => import('./backoffice/ReportsTab'));
+const ExpensesTab = lazy(() => import('./backoffice/ExpensesTab'));
 const SettingsTab = lazy(() => import('./backoffice/SettingsTab'));
 const AdminUsersSection = lazy(() => import('./backoffice/AdminUsersSection'));
 import {
-  collection, onSnapshot, setDoc, doc, deleteDoc, query, orderBy
+  collection, onSnapshot, setDoc, doc, deleteDoc
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth, mapAuthError } from '../contexts/AuthContext';
@@ -33,38 +34,43 @@ interface BackOfficeProps {
   language: Language;
   bookings: Booking[];
   historyBookings: Booking[];
-  loadHistoryBookings: (from: Date, to: Date) => Promise<void>;
+  loadHistoryBookings: (from: Date, to: Date) => Promise<Booking[]>;
   onUpdateBooking: (updated: Booking) => void;
   onAddBooking: (newBooking: Booking) => void;
   onDeleteBooking: (id: string) => void;
   onNavigateToFront: () => void;
+  initialTab?: TabId;
+  initialStatusFilter?: RepairListFilter;
 }
 
-type TabId = 'dashboard' | 'repairs' | 'calendar' | 'inventory' | 'customers' | 'technicians' | 'reports' | 'settings';
+type TabId = 'dashboard' | 'repairs' | 'calendar' | 'customers' | 'technicians' | 'reports' | 'expenses' | 'settings';
 
 const TABS: { id: TabId; ar: string; fr: string; icon: React.ReactNode; badge?: string }[] = [
   { id: 'dashboard',    ar: 'لوحة التحكم',  fr: 'Tableau de Bord', icon: <LayoutDashboard className="w-4 h-4" /> },
   { id: 'repairs',      ar: 'إدارة الإصلاحات', fr: 'Réparations',  icon: <Wrench className="w-4 h-4" /> },
   { id: 'calendar',     ar: 'الروزنامة / المواعيد', fr: 'Calendrier', icon: <Calendar className="w-4 h-4" /> },
-  { id: 'inventory',    ar: 'مخزون قطع الغيار', fr: 'Inventaire',  icon: <Package className="w-4 h-4" /> },
   { id: 'customers',    ar: 'الزبائن (CRM)',  fr: 'Clients (CRM)',  icon: <Users className="w-4 h-4" /> },
   { id: 'technicians',  ar: 'فريق التقنيين', fr: 'Techniciens',     icon: <UserCog className="w-4 h-4" /> },
   { id: 'reports',      ar: 'التقارير والإحصاء', fr: 'Rapports',   icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 'expenses',     ar: 'المصاريف',     fr: 'Dépenses',    icon: <Wallet className="w-4 h-4" /> },
   { id: 'settings',     ar: 'الإعدادات',     fr: 'Paramètres',     icon: <Settings className="w-4 h-4" /> },
 ];
 
 export default function BackOffice({
   language, bookings, historyBookings, loadHistoryBookings,
-  onUpdateBooking, onAddBooking, onDeleteBooking, onNavigateToFront
+  onUpdateBooking, onAddBooking, onDeleteBooking, onNavigateToFront,
+  initialTab = 'dashboard', initialStatusFilter = 'all',
 }: BackOfficeProps) {
   const isAr = language === 'ar';
-  const { user, isAdmin, loading: authLoading, login, setupAccount, logout } = useAuth();
+  const { user, isStaff, role, loading: authLoading, login, setupAccount, logout } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isSetupMode, setIsSetupMode] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+  const [repairListFilter, setRepairListFilter] = useState<RepairListFilter>(initialStatusFilter);
+  const [repairFocusId, setRepairFocusId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // Off-canvas drawer state for phones (< sm breakpoint). Desktop keeps the persistent sidebar.
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -78,26 +84,17 @@ export default function BackOffice({
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
 
-  // Inventory state (Firestore-backed)
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
   // Technicians state (Firestore-backed)
   const [technicians, setTechnicians] = useState<Technician[]>([]);
 
-  // Sync inventory from Firestore
   useEffect(() => {
-    if (!isAdmin) return;
-    const unsub = onSnapshot(collection(db, 'inventory'), (snap) => {
-      setInventory(snap.docs.map(d => d.data() as InventoryItem));
-    }, () => {
-      const stored = localStorage.getItem('cabine_inventory');
-      if (stored) setInventory(JSON.parse(stored));
-    });
-    return () => unsub();
-  }, [isAdmin]);
+    if (!isStaff) return;
+    return useExpensesStore.getState().init();
+  }, [isStaff]);
 
   // Sync technicians from Firestore
   useEffect(() => {
-    if (!isAdmin) return;
+    if (role !== 'admin') return;
     const unsub = onSnapshot(collection(db, 'technicians'), (snap) => {
       setTechnicians(snap.docs.map(d => d.data() as Technician));
     }, () => {
@@ -105,21 +102,7 @@ export default function BackOffice({
       if (stored) setTechnicians(JSON.parse(stored));
     });
     return () => unsub();
-  }, [isAdmin]);
-
-  // Inventory CRUD
-  const handleAddInventory = async (item: InventoryItem) => {
-    try { await setDoc(doc(db, 'inventory', item.id), item); }
-    catch { setInventory(p => [...p, item]); localStorage.setItem('cabine_inventory', JSON.stringify([...inventory, item])); }
-  };
-  const handleUpdateInventory = async (item: InventoryItem) => {
-    try { await setDoc(doc(db, 'inventory', item.id), item); }
-    catch { setInventory(p => p.map(i => i.id === item.id ? item : i)); }
-  };
-  const handleDeleteInventory = async (id: string) => {
-    try { await deleteDoc(doc(db, 'inventory', id)); }
-    catch { setInventory(p => p.filter(i => i.id !== id)); }
-  };
+  }, [role]);
 
   // Technician CRUD
   const handleAddTechnician = async (t: Technician) => {
@@ -148,12 +131,12 @@ export default function BackOffice({
       }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || 'auth/invalid-credential';
-      if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
-        setIsSetupMode(true);
+      if (isSetupMode && code === 'auth/email-already-in-use') {
+        setIsSetupMode(false);
         setLoginError(
           isAr
-            ? 'لا يوجد حساب بعد. أنشئ كلمة مرور للدخول لأول مرة.'
-            : 'Pas encore de compte. Créez votre mot de passe pour la première connexion.'
+            ? 'هذا الحساب موجود. ادخل بكلمة المرور، مش إنشاء حساب جديد.'
+            : 'Ce compte existe déjà. Connectez-vous avec le mot de passe, sans recréer le compte.'
         );
       } else {
         setLoginError(mapAuthError(code, isAr));
@@ -172,8 +155,6 @@ export default function BackOffice({
 
   // Pending bookings count badge
   const pendingCount = bookings.filter(b => b.status === 'pending').length;
-  const lowStockCount = inventory.filter(i => i.qty > 0 && i.qty <= i.minQty).length;
-  const outStockCount = inventory.filter(i => i.qty === 0).length;
 
   // ======================== LOGIN PAGE ========================
   if (authLoading) {
@@ -189,9 +170,23 @@ export default function BackOffice({
     );
   }
 
-  if (!isAdmin) {
+  const visibleTabs = role === 'technician'
+    ? TABS.filter(t => t.id !== 'technicians' && t.id !== 'settings' && t.id !== 'expenses')
+    : TABS;
+
+  const openRepair = (id: string) => {
+    setRepairFocusId(id);
+    setActiveTab('repairs');
+  };
+
+  const showInProgress = () => {
+    setRepairListFilter('active');
+    setActiveTab('repairs');
+  };
+
+  if (!isStaff) {
     return (
-      <div className="relative min-h-screen ambient-bg text-white flex items-center justify-center p-4 font-sans overflow-hidden" dir={isAr ? 'rtl' : 'ltr'}>
+      <div className="relative flex h-full min-h-[70vh] w-full min-w-0 flex-1 items-center justify-center overflow-hidden ambient-bg p-4 font-sans text-white" dir={isAr ? 'rtl' : 'ltr'}>
         {/* Ambient grid overlay */}
         <div aria-hidden className="pointer-events-none absolute inset-0 grid-overlay opacity-40" />
 
@@ -252,8 +247,8 @@ export default function BackOffice({
                   <Lock className="h-3 w-3" /> {isAr ? 'كلمة المرور' : 'Mot de passe'}
                 </label>
                 <input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••"
-                  className="input-field pr-10" />
-                <Lock className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 text-slate-500" />
+                  className="input-field pe-10" />
+                <Lock className="pointer-events-none absolute bottom-3 end-3 h-4 w-4 text-slate-500" />
               </div>
               <button type="submit" disabled={loginLoading}
                 className="btn-primary w-full py-3 text-sm">
@@ -268,8 +263,17 @@ export default function BackOffice({
               </button>
             </form>
 
+            <button
+              type="button"
+              onClick={() => { setIsSetupMode(s => !s); setLoginError(''); }}
+              className="mt-4 w-full text-center text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer"
+            >
+              {isSetupMode
+                ? (isAr ? 'عندي حساب — تسجيل الدخول' : 'J\'ai déjà un compte — connexion')
+                : (isAr ? 'أول دخول؟ إنشاء كلمة المرور' : 'Première connexion ? Créer le mot de passe')}
+            </button>
             {isSetupMode && (
-              <p className="mt-4 text-center text-[11px] text-slate-500">
+              <p className="mt-2 text-center text-[11px] text-slate-500">
                 {isAr ? 'يجب أن يكون بريدك مضافاً من قبل مسؤول.' : 'Votre e-mail doit être autorisé par un administrateur.'}
               </p>
             )}
@@ -281,7 +285,7 @@ export default function BackOffice({
 
   // ======================== MAIN APP ========================
   return (
-    <div className="relative min-h-screen ambient-bg text-slate-100 flex font-sans" dir={isAr ? 'rtl' : 'ltr'}>
+    <div className="relative flex h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden ambient-bg font-sans text-slate-100" dir={isAr ? 'rtl' : 'ltr'}>
 
       {/* Backdrop for mobile drawer */}
       <AnimatePresence>
@@ -297,9 +301,9 @@ export default function BackOffice({
 
       {/* Sidebar – off-canvas drawer on phones, sticky column on >=sm */}
       <aside
-        className={`${sidebarOpen ? 'w-64' : 'w-64 sm:w-[68px]'} shrink-0 border-e border-white/5 bg-slate-950/80 sm:bg-slate-950/70 backdrop-blur-xl flex flex-col transition-all duration-300 fixed inset-y-0 start-0 z-50 overflow-hidden sm:sticky sm:top-0 sm:h-[calc(100vh-42px)] sm:z-30 ${
-          mobileNavOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full'
-        } sm:translate-x-0 sm:ltr:translate-x-0 sm:rtl:translate-x-0`}
+        className={`${sidebarOpen ? 'w-64' : 'w-64 sm:w-[68px]'} shrink-0 border-e border-white/5 bg-slate-950/95 sm:bg-slate-950/70 backdrop-blur-xl flex flex-col transition-all duration-300 fixed inset-y-0 start-0 z-50 overflow-hidden sm:static sm:z-30 sm:h-full sm:translate-x-0 ${
+          mobileNavOpen ? 'translate-x-0' : 'max-sm:ltr:-translate-x-full max-sm:rtl:translate-x-full'
+        }`}
       >
         {/* Sidebar header */}
         <div className={`flex items-center gap-2 border-b border-white/5 p-3 ${sidebarOpen ? '' : 'justify-center'}`}>
@@ -317,7 +321,7 @@ export default function BackOffice({
           <button
             onClick={() => { if (mobileNavOpen) setMobileNavOpen(false); else setSidebarOpen(s => !s); }}
             aria-label={mobileNavOpen ? 'Close navigation' : 'Toggle sidebar'}
-            className={`shrink-0 rounded-lg p-2 sm:p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white cursor-pointer ${sidebarOpen ? 'ml-auto' : ''}`}>
+            className={`shrink-0 rounded-lg p-2 sm:p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white cursor-pointer ${sidebarOpen ? 'ms-auto' : ''}`}>
             {sidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
@@ -329,11 +333,10 @@ export default function BackOffice({
               {isAr ? 'الأقسام' : 'Sections'}
             </div>
           )}
-          {TABS.map(tab => {
+          {visibleTabs.map(tab => {
             const isActive = activeTab === tab.id;
             let badge: number | undefined;
             if (tab.id === 'repairs') badge = pendingCount > 0 ? pendingCount : undefined;
-            if (tab.id === 'inventory') badge = (lowStockCount + outStockCount) > 0 ? (lowStockCount + outStockCount) : undefined;
 
             return (
               <button
@@ -385,7 +388,7 @@ export default function BackOffice({
       </aside>
 
       {/* Main content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Offline banner */}
         {!isOnline && (
           <div className="bg-red-600/90 text-white text-[11px] font-bold text-center py-2 px-4 flex items-center justify-center gap-2">
@@ -394,7 +397,7 @@ export default function BackOffice({
           </div>
         )}
         {/* Top header */}
-        <header className="sticky top-0 z-20 border-b border-white/5 bg-slate-950/70 backdrop-blur-xl">
+        <header className="z-20 shrink-0 border-b border-white/5 bg-slate-950/70 backdrop-blur-xl">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent" />
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5">
             {/* Mobile hamburger (hidden on >=sm where the sidebar is persistent) */}
@@ -435,38 +438,42 @@ export default function BackOffice({
                 <span className="flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-[11px] sm:text-[10px] font-black text-white ring-1 ring-white/10">
                   {(user?.email || '?').charAt(0).toUpperCase()}
                 </span>
-                <span className="hidden sm:inline truncate">{user?.email}</span>
+                <span className="hidden sm:inline truncate">
+                  {role === 'technician' ? (isAr ? 'تقني · ' : 'Tech · ') : ''}{user?.email}
+                </span>
               </div>
             </div>
           </div>
         </header>
 
         {/* Tab content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6">
+        <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <ErrorBoundary>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10, scale: 0.995 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.995 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto max-w-[1400px]"
-            >
+            <div className="mx-auto w-full max-w-[1400px]">
               <Suspense fallback={
                 <div className="flex items-center justify-center min-h-[200px]">
                   <div className="h-8 w-8 rounded-full border-2 border-blue-500/30 border-t-blue-400 animate-spin" />
                 </div>
               }>
               {activeTab === 'dashboard' && (
-                <DashboardTab language={language} bookings={bookings} technicians={technicians} />
+                <DashboardTab
+                  language={language}
+                  bookings={bookings}
+                  historyBookings={historyBookings}
+                  technicians={technicians}
+                  onOpenBooking={openRepair}
+                  onShowInProgress={showInProgress}
+                />
               )}
               {activeTab === 'repairs' && (
                 <RepairsTab
                   language={language}
                   bookings={bookings}
+                  archive={historyBookings}
+                  focusId={repairFocusId}
+                  initialStatusFilter={repairListFilter}
                   technicians={technicians}
-                  inventory={inventory}
+                  inventory={[]}
                   onUpdateBooking={onUpdateBooking}
                   onAddBooking={onAddBooking}
                   onDeleteBooking={onDeleteBooking}
@@ -476,36 +483,34 @@ export default function BackOffice({
                 <CalendarTab
                   language={language}
                   bookings={bookings}
+                  archive={historyBookings}
                   technicians={technicians}
                   onAddBooking={onAddBooking}
                   onUpdateBooking={onUpdateBooking}
                   onDeleteBooking={onDeleteBooking}
                 />
               )}
-              {activeTab === 'inventory' && (
-                <InventoryTab
-                  language={language}
-                  inventory={inventory}
-                  onAddItem={handleAddInventory}
-                  onUpdateItem={handleUpdateInventory}
-                  onDeleteItem={handleDeleteInventory}
-                />
-              )}
               {activeTab === 'customers' && (
                 <CustomersTab
                   language={language}
-                  bookings={bookings}
-                  onSelectBooking={id => { setActiveTab('repairs'); }}
+                  bookings={[...bookings, ...historyBookings.filter(h => !bookings.some(b => b.id === h.id))]}
+                  onSelectBooking={openRepair}
                 />
               )}
               {activeTab === 'technicians' && (
                 <TechniciansTab
                   language={language}
                   technicians={technicians}
-                  bookings={bookings}
+                  bookings={[...bookings, ...historyBookings.filter(h => !bookings.some(b => b.id === h.id))]}
                   onAdd={handleAddTechnician}
                   onUpdate={handleUpdateTechnician}
                   onDelete={handleDeleteTechnician}
+                />
+              )}
+              {activeTab === 'expenses' && role === 'admin' && (
+                <ExpensesTab
+                  language={language}
+                  tickets={[...bookings, ...historyBookings.filter(h => !bookings.some(b => b.id === h.id))]}
                 />
               )}
               {activeTab === 'reports' && (
@@ -517,17 +522,16 @@ export default function BackOffice({
                   technicians={technicians}
                 />
               )}
-              {activeTab === 'settings' && (
+              {activeTab === 'settings' && role === 'admin' && (
                 <>
                   <AdminUsersSection language={language} />
-                  <div className="mt-6">
+                  <div className="mt-5">
                     <SettingsTab language={language} />
                   </div>
                 </>
               )}
               </Suspense>
-            </motion.div>
-          </AnimatePresence>
+            </div>
           </ErrorBoundary>
         </main>
       </div>

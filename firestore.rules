@@ -3,18 +3,27 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email is string;
+    }
+
+    function adminDocPath() {
+      return /databases/$(database)/documents/admins/$(request.auth.token.email);
+    }
+
+    // exists() first: get() on a missing admins doc errors the whole rule
+    // (permission-denied), which would also block a valid public booking.
+    function staffRole() {
+      return isSignedIn() && exists(adminDocPath()) ? get(adminDocPath()).data.role : '';
     }
 
     function isAdmin() {
       return isSignedIn()
         && (request.auth.token.email == 'ahmedkhadher202@gmail.com'
-            || get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.role == 'admin');
+            || staffRole() == 'admin');
     }
 
     function isTechnician() {
-      return isSignedIn()
-        && get(/databases/$(database)/documents/admins/$(request.auth.token.email)).data.role == 'technician';
+      return staffRole() == 'technician';
     }
 
     // Cloud Functions use the Admin SDK which bypasses these rules entirely.

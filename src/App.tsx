@@ -6,16 +6,33 @@
 import React, { useState, useEffect } from 'react';
 import FrontOffice from './components/FrontOffice';
 import BackOffice from './components/BackOffice';
-import { Language } from './types';
+import { Language, RepairStatus } from './types';
+import { isShopStatus, RepairListFilter } from './store/shopRepairsStore';
 import { Building2, Languages, Smartphone } from 'lucide-react';
 import { useBookingsStore } from './store/bookingsStore';
+import { useShopRepairsStore } from './store/shopRepairsStore';
 import { usePricesStore } from './store/pricesStore';
 import { useAuth } from './contexts/AuthContext';
 import { useTheme } from './contexts/ThemeContext';
 
+/** /repairs?status=NEW keeps the workshop status exactly, the same way the live list does. */
+function adminEntry(): { view: 'front' | 'admin'; status: RepairListFilter } {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const raw = new URLSearchParams(window.location.search).get('status')?.toUpperCase() || '';
+  const admin = path === '/repairs' || path === '/admin';
+  if (isShopStatus(raw)) return { view: admin ? 'admin' : 'front', status: raw };
+  const local: Record<string, RepairStatus> = {
+    PENDING: 'pending',
+    DIAGNOSING: 'diagnosing',
+    REPAIRING: 'repairing',
+  };
+  return { view: admin ? 'admin' : 'front', status: local[raw] || 'all' };
+}
+
 export default function App() {
+  const entry = adminEntry();
   const [language, setLanguage] = useState<Language>('ar');
-  const [view, setView] = useState<'front' | 'admin'>('front');
+  const [view, setView] = useState<'front' | 'admin'>(entry.view);
 
   const {
     bookings,
@@ -31,7 +48,15 @@ export default function App() {
 
   const { init: initPrices } = usePricesStore();
 
-  const { isAdmin: isStaff, loading: authLoading } = useAuth();
+  const { isStaff, loading: authLoading } = useAuth();
+
+  const {
+    repairs: shopRepairs,
+    init: initShopRepairs,
+    reset: resetShopRepairs,
+    updateRepair: updateShopRepair,
+    removeRepair: removeShopRepair,
+  } = useShopRepairsStore();
 
   // Booked slots (date + time only, no personal data) are public: the booking
   // wizard uses them to show availability.
@@ -52,6 +77,17 @@ export default function App() {
     return () => unsubscribe();
   }, [isStaff, authLoading, initBookings, resetBookings]);
 
+  // Live workshop tickets (the /repairs?status=NEW list) live in the default
+  // database. Load them for the same signed-in staff session.
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isStaff) {
+      resetShopRepairs();
+      return;
+    }
+    return initShopRepairs();
+  }, [isStaff, authLoading, initShopRepairs, resetShopRepairs]);
+
   // Load admin-configured prices from Firestore once
   useEffect(() => {
     initPrices();
@@ -59,8 +95,21 @@ export default function App() {
 
   // Booking handler wrappers
   const handleAddBooking = (booking: import('./types').Booking) => addBooking(booking);
-  const handleUpdateBooking = (booking: import('./types').Booking) => updateBooking(booking);
-  const handleDeleteBooking = (id: string) => deleteBooking(id);
+  const handleUpdateBooking = (booking: import('./types').Booking) => (
+    booking.externalId ? updateShopRepair(booking) : updateBooking(booking)
+  );
+  const handleDeleteBooking = (id: string) => {
+    const shop = shopRepairs.find((item) => item.id === id);
+    return shop?.externalId ? removeShopRepair(shop.externalId) : deleteBooking(id);
+  };
+
+  const shopIds = new Set(shopRepairs.map((item) => item.id));
+  const websiteOpen = bookings.filter((item) => !item.externalId && !shopIds.has(item.id));
+  const websiteClosed = historyBookings.filter((item) => !item.externalId && !shopIds.has(item.id));
+  const shopActive = shopRepairs.filter((item) => item.status !== 'delivered' && item.status !== 'cancelled');
+  const shopClosed = shopRepairs.filter((item) => item.status === 'delivered' || item.status === 'cancelled');
+  const adminBookings = [...shopActive, ...websiteOpen];
+  const adminHistory = [...shopClosed, ...websiteClosed];
   const loadHistoryBookings = (from: Date, to: Date) => loadHistory(from, to);
 
   const isAr = language === 'ar';
@@ -68,11 +117,11 @@ export default function App() {
   const lightShell = theme === 'light' && view === 'front';
 
   return (
-    <div className={`app-shell min-h-screen flex flex-col font-sans ${lightShell ? 'theme-light bg-[#f7fbfd]' : 'bg-slate-950'}`}>
+    <div className={`app-shell min-h-screen flex flex-col font-sans ${view === 'admin' ? 'h-dvh overflow-hidden' : ''} ${lightShell ? 'theme-light bg-[#f7fbfd]' : 'bg-slate-950'}`}>
 
       {/* Global nav: view switcher + language */}
       <div
-        className="app-nav sticky top-0 z-50 select-none border-b border-white/5 bg-slate-950/80 backdrop-blur-xl"
+        className="app-nav z-50 shrink-0 select-none border-b border-white/5 bg-slate-950/80 backdrop-blur-xl"
         dir={isAr ? 'rtl' : 'ltr'}
       >
         {/* Subtle brand-tinted top hairline */}
@@ -138,9 +187,9 @@ export default function App() {
               >
                 <Building2 className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{isAr ? 'الإدارة' : 'Atelier'}</span>
-                {bookings.length > 0 && (
-                  <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-black leading-none text-white shadow-[0_0_10px_rgba(239,68,68,0.6)]">
-                    {bookings.length}
+                {adminBookings.some(b => b.status === 'pending') && (
+                  <span className="ms-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-black leading-none text-white shadow-[0_0_10px_rgba(239,68,68,0.6)]">
+                    {adminBookings.filter(b => b.status === 'pending').length}
                   </span>
                 )}
               </button>
@@ -178,7 +227,7 @@ export default function App() {
       </div>
 
       {/* Main active view selection */}
-      <div className="flex-1">
+      <div className={view === 'admin' ? 'flex min-h-0 w-full min-w-0 flex-1 overflow-hidden' : 'flex-1'}>
         {view === 'front' ? (
           <FrontOffice
             language={language}
@@ -188,13 +237,15 @@ export default function App() {
         ) : (
           <BackOffice
             language={language}
-            bookings={bookings}
-            historyBookings={historyBookings}
+            bookings={adminBookings}
+            historyBookings={adminHistory}
             loadHistoryBookings={loadHistoryBookings}
             onUpdateBooking={handleUpdateBooking}
             onAddBooking={handleAddBooking}
             onDeleteBooking={handleDeleteBooking}
             onNavigateToFront={() => setView('front')}
+            initialTab={entry.view === 'admin' ? 'repairs' : 'dashboard'}
+            initialStatusFilter={entry.status}
           />
         )}
       </div>
