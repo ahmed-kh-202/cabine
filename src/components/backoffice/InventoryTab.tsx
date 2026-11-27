@@ -180,6 +180,7 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
 
   const lowStockCount = inventory.filter(i => i.qty <= i.minQty).length;
   const outOfStockCount = inventory.filter(i => i.qty === 0).length;
+  const totalValue = inventory.reduce((acc, i) => acc + i.qty * i.costPrice, 0);
 
   const openAdd = () => {
     setEditingItem(null);
@@ -216,11 +217,12 @@ export default function InventoryTab({ language, inventory, onAddItem, onUpdateI
   return (
     <div className="w-full space-y-5">
       {/* Summary cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: isAr ? 'إجمالي الأصناف' : 'Total Références', value: inventory.length, color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20' },
           { label: isAr ? 'مخزون منخفض' : 'Stock Faible', value: lowStockCount, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20' },
           { label: isAr ? 'نفاد المخزون' : 'Rupture Stock', value: outOfStockCount, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
+          { label: isAr ? 'قيمة المخزون' : 'Valeur Stock', value: `${totalValue} د.ت`, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' },
         ].map((s, i) => (
           <div key={i} className={`rounded-2xl p-4 border ${s.bg} bg-slate-950`}>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{s.label}</p>

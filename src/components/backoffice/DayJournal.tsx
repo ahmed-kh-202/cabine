@@ -169,10 +169,15 @@ export default function DayJournal({
         })}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4">
           <p className="text-[10px] text-slate-500">{isAr ? 'مداخيل اليوم' : 'Encaissé'}</p>
           <p className="font-mono text-xl font-black text-emerald-300">{money.revenue}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4">
+          <p className="text-[10px] text-slate-500">{isAr ? 'ثمن القطع المشتراة' : 'Pièces achetées'}</p>
+          <p className="font-mono text-xl font-black text-amber-300">{money.parts}</p>
+          <p className="text-[10px] text-slate-500">{isAr ? `${partLines.length} قطع، الأكبر أولاً` : `${partLines.length} pièces, les plus chères d'abord`}</p>
         </div>
         <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4">
           <p className="text-[10px] text-slate-500">{isAr ? 'أجرة هذا اليوم' : 'Paie de ce jour'}</p>
@@ -182,13 +187,13 @@ export default function DayJournal({
           <p className="text-[10px] text-slate-500">{isAr ? 'مصروف اليوم' : 'Frais du jour'}</p>
           <p className="font-mono text-xl font-black text-rose-300">{money.daily}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 col-span-2 lg:col-span-3">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 lg:col-span-4">
           <p className="text-[10px] text-emerald-200">{isAr ? 'ربح اليوم' : 'Bénéfice du jour'}</p>
           <p className={`font-mono text-3xl font-black ${money.net < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>{money.net} <span className="text-base">د.ت</span></p>
           <p className="text-[10px] text-slate-400">
             {isAr
-              ? `${money.revenue} − ثمن القطع − أجرة اليوم ${off ? 0 : money.wagesTotal} − مصروف ${money.daily}. الأجر كامل يتجمع على أيام الأسبوع.`
-              : `${money.revenue} − pièces − jour ${off ? 0 : money.wagesTotal} − frais ${money.daily}. La paie se cumule sur les jours de la semaine.`}
+              ? `${money.revenue} − قطع ${money.parts} − أجرة اليوم ${off ? 0 : money.wagesTotal} − مصروف ${money.daily}. الأجر كامل يتجمع على أيام الأسبوع.`
+              : `${money.revenue} − pièces ${money.parts} − jour ${off ? 0 : money.wagesTotal} − frais ${money.daily}. La paie se cumule sur les jours de la semaine.`}
           </p>
         </div>
       </div>
@@ -196,6 +201,7 @@ export default function DayJournal({
       <div className="rounded-2xl border border-amber-500/30 bg-slate-950 p-4 space-y-2">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-bold text-sm text-white">{isAr ? 'القطع، الأكبر أولاً' : 'Pièces, les plus chères d’abord'}</h3>
+          <p className="font-mono font-black text-amber-300">{money.parts} د.ت</p>
         </div>
         {partLines.length === 0 && (
           <p className="text-xs text-slate-500">{isAr ? 'ما فماش ثمن قطعة مكتوب في اليوم هذا.' : 'Aucun prix de pièce ce jour.'}</p>
