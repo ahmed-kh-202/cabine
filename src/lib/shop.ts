@@ -8,6 +8,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { REPAIR_ISSUES } from '../data';
+import { DEFAULT_SLOT_MINUTES, normalizeSlotMinutes } from './schedule';
 
 // ── Brand constants (from the CABINE logo / storefront) ─────────────────────
 export const BRAND = {
@@ -55,6 +56,8 @@ export interface ShopInfo {
   openTime: string;
   closeTime: string;
   workingDays: string[];
+  /** Appointment length in minutes (30 or 45). One client per slot, 09:00–17:00. */
+  slotMinutes: number;
 }
 
 export interface SmsTemplates {
@@ -83,6 +86,7 @@ export const DEFAULT_SHOP_INFO: ShopInfo = {
   openTime: '00:00',
   closeTime: '23:59',
   workingDays: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+  slotMinutes: DEFAULT_SLOT_MINUTES,
 };
 
 export function defaultSmsTemplates(isAr: boolean): SmsTemplates {
@@ -126,6 +130,7 @@ export function normalizeShopSettings(raw: unknown, isAr = true): StoredShopSett
   if (OLD_NAMES.includes(settings.shopNameAr)) settings.shopNameAr = 'CABINE';
   if (OLD_NAMES.includes(settings.shopNameFr)) settings.shopNameFr = 'CABINE';
   if (settings.email === 'contact@cabinerepair.tn') settings.email = '';
+  settings.slotMinutes = normalizeSlotMinutes(settings.slotMinutes);
 
   const tpl = { ...defaultSmsTemplates(isAr), ...(r.smsTemplates || {}) } as SmsTemplates;
   (Object.keys(tpl) as (keyof SmsTemplates)[]).forEach((k) => {

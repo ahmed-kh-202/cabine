@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Phone, 
@@ -38,12 +38,15 @@ import {
 } from 'lucide-react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { Booking, Language, RepairStatus } from '../types';
-import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES, FAQ_ITEMS, TESTIMONIALS, APPOINTMENT_SLOTS } from '../data';
+import { TUNISIAN_GOVERNORATES, PHONE_BRANDS, BRAND_MODELS, REPAIR_ISSUES, FAQ_ITEMS, TESTIMONIALS } from '../data';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePricesStore } from '../store/pricesStore';
 import { useBookingsStore, generateTrackingId, PublicTracking } from '../store/bookingsStore';
 import CabineLogo from './CabineLogo';
 import { BRAND, SHOP_PHONE, SHOP_TEL_HREF, SHOP_WHATSAPP_HREF } from '../lib/shop';
+import { localISODate, shiftISODate } from '../lib/dates';
+import { Slot, freeSlots, isClosedDay, nextFreeSlot } from '../lib/schedule';
+import { useScheduleStore } from '../store/scheduleStore';
 
 /** What the tracking card can show: public tracking data, plus personal
  *  fields only when the visitor just created the booking on this device. */
@@ -56,7 +59,6 @@ interface FrontOfficeProps {
   onNavigateToAdmin: () => void;
 }
 
-const TIME_SLOTS = APPOINTMENT_SLOTS;
 
 const WIZARD_STEPS = [
   { num: 1, ar: 'تليفونك', fr: 'Appareil' },
@@ -114,7 +116,49 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
   const [preferredDate, setPreferredDate] = useState<string>(() => {
     return localStorage.getItem('cabine_preferredDate') || getSmartDefaultDate();
   });
-  const [preferredTimeSlot, setPreferredTimeSlot] = useState<string>(() => localStorage.getItem('cabine_preferredTimeSlot') || '09:00 - 11:00');
+  const [preferredTimeSlot, setPreferredTimeSlot] = useState<string>(() => localStorage.getItem('cabine_preferredTimeSlot') || '');
+  // Until the client picks a day, we follow the first free slot automatically.
+  const [dateTouched, setDateTouched] = useState(false);
+  const slotMinutes = useScheduleStore((state) => state.slotMinutes);
+  const todayIso = localISODate();
+  // One client per slot: taken = any booked slot overlapping it (public, no personal data).
+  const availableSlots = useMemo<Slot[]>(
+    () => freeSlots(preferredDate, slotMinutes, bookedSlots),
+    [preferredDate, slotMinutes, bookedSlots],
+  );
+  const firstFree = useMemo(
+    () => nextFreeSlot(todayIso, slotMinutes, bookedSlots),
+    [todayIso, slotMinutes, bookedSlots],
+  );
+  const upcomingSlots = useMemo(() => {
+    const out: { date: string; slot: Slot }[] = [];
+    let day = firstFree?.date || todayIso;
+    for (let i = 0; i < 14 && out.length < 4; i++) {
+      for (const slot of freeSlots(day, slotMinutes, bookedSlots)) {
+        out.push({ date: day, slot });
+        if (out.length >= 4) break;
+      }
+      day = shiftISODate(day, 1);
+    }
+    return out;
+  }, [firstFree, todayIso, slotMinutes, bookedSlots]);
+
+  // Automatic assignment: the next free slot, in order.
+  useEffect(() => {
+    if (step >= 4) return;
+    if (!firstFree) return;
+    if (!dateTouched || !preferredDate || preferredDate < todayIso) {
+      if (preferredDate !== firstFree.date) setPreferredDate(firstFree.date);
+    }
+  }, [firstFree, dateTouched, preferredDate, todayIso, step]);
+
+  // Keep a valid slot selected: if the chosen one is taken or past, take the first free one of that day.
+  useEffect(() => {
+    if (step >= 4) return;
+    if (!availableSlots.some((slot) => slot.id === preferredTimeSlot)) {
+      setPreferredTimeSlot(availableSlots[0]?.id || '');
+    }
+  }, [availableSlots, preferredTimeSlot, step]);
 
   // React state sync to localStorage
   React.useEffect(() => {
@@ -141,9 +185,9 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
     }
   }, []);
 
-  const handleSelectSlotFromHero = (slotId: string) => {
-    const targetDate = getSmartDefaultDate();
-    setPreferredDate(targetDate);
+  const handleSelectSlotFromHero = (date: string, slotId: string) => {
+    setDateTouched(true);
+    setPreferredDate(date);
     setPreferredTimeSlot(slotId);
     
     // Smooth scroll to booking form
@@ -176,20 +220,6 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
     return () => window.removeEventListener('scroll', onScroll);
   }, [step]);
 
-  // Check how many bookings are scheduled for a specific date and slot
-  const getSlotAvailability = (dateStr: string, slotId: string) => {
-    const maxCapacity = 2; // Number of technicians/workers
-    // bookedSlots only contains { date, slot } — no customer data is public.
-    const count = bookedSlots.filter(b => b.date === dateStr && b.slot === slotId).length;
-    
-    return {
-      count,
-      maxCapacity,
-      isFull: count >= maxCapacity,
-      remaining: Math.max(0, maxCapacity - count)
-    };
-  };
-
   // Form validation helper
   const isStepValid = () => {
     if (step === 1) return selectedBrand !== '' && (selectedModel !== '' || selectedBrand === 'Other');
@@ -198,13 +228,7 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
       const cleanPhone = customerPhone.replace(/\s+/g, '');
       const isTunisianPhone = /^[2459]\d{7}$/.test(cleanPhone) || /^\+216[2459]\d{7}$/.test(cleanPhone);
       
-      let isSlotAvailable = true;
-      if (preferredDate && preferredTimeSlot) {
-        const avail = getSlotAvailability(preferredDate, preferredTimeSlot);
-        if (avail.isFull) {
-          isSlotAvailable = false;
-        }
-      }
+      const isSlotAvailable = availableSlots.some((slot) => slot.id === preferredTimeSlot);
       
       return customerName.trim().length >= 3 && isTunisianPhone && customerCity.trim() !== '' && preferredDate !== '' && isSlotAvailable;
     }
@@ -600,8 +624,8 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
                     </span>
                     <span>
                       {language === 'ar'
-                        ? 'الفنيين متاعنا 2 وبس. بقاو شوية بلايص اليوم:'
-                        : 'On a 2 techniciens. Voici ce qui reste aujourd\'hui :'}
+                        ? 'أقرب مواعيد فارغة (حريف واحد في كل وقت):'
+                        : 'Prochains créneaux libres (un client par créneau) :'}
                     </span>
                   </div>
                   <span className="chip chip-red">
@@ -611,37 +635,33 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
                 </div>
               
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {TIME_SLOTS.map((slot) => {
-                    const avail = getSlotAvailability(getSmartDefaultDate(), slot.id);
+                  {upcomingSlots.length === 0 && (
+                    <p className="col-span-2 sm:col-span-4 text-center text-xs text-slate-400 py-3">
+                      {language === 'ar' ? 'ما فماش مواعيد فارغة توّا. كلّمنا على الهاتف.' : 'Aucun créneau libre pour le moment. Appelez-nous.'}
+                    </p>
+                  )}
+                  {upcomingSlots.map(({ date, slot }, index) => {
+                    const dayText = date === todayIso
+                      ? (language === 'ar' ? 'اليوم' : "Aujourd'hui")
+                      : date === shiftISODate(todayIso, 1)
+                        ? (language === 'ar' ? 'غدوة' : 'Demain')
+                        : date.slice(5).split('-').reverse().join('/');
                     return (
                       <button
-                        key={slot.id}
-                        onClick={() => handleSelectSlotFromHero(slot.id)}
+                        key={`${date}-${slot.id}`}
+                        onClick={() => handleSelectSlotFromHero(date, slot.id)}
                         className={`group relative flex h-[72px] flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-center transition-all cursor-pointer ${
-                          avail.isFull
-                            ? 'cursor-not-allowed border-red-900/30 bg-red-950/10 opacity-50'
-                            : avail.remaining === 1
-                              ? 'border-amber-500/40 bg-amber-500/10 text-slate-100 ring-1 ring-amber-500/20 hover:border-amber-400 hover:bg-amber-500/15'
-                              : 'border-white/10 bg-slate-950/50 text-slate-200 hover:border-blue-400/40 hover:bg-blue-500/10'
+                          index === 0
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-slate-100 ring-1 ring-emerald-500/20 hover:border-emerald-400'
+                            : 'border-white/10 bg-slate-950/50 text-slate-200 hover:border-blue-400/40 hover:bg-blue-500/10'
                         }`}
-                        disabled={avail.isFull}
                       >
                         <span className="font-mono text-xs font-black tracking-wider text-white">{slot.id.split(' ')[0]}</span>
-                        <span className="text-[10px] font-medium leading-none text-slate-400">
-                          {language === 'ar' ? slot.labelAr : slot.labelFr}
-                        </span>
-              
+                        <span className="text-[10px] font-medium leading-none text-slate-400">{dayText}</span>
                         <span className="text-[9px] font-bold">
-                          {avail.isFull ? (
-                            <span className="text-red-400">{language === 'ar' ? 'عبد' : 'Complet'}</span>
-                          ) : avail.remaining === 1 ? (
-                            <span className="inline-flex items-center justify-center gap-1 text-amber-300">
-                              <span className="inline-block h-1.5 w-1.5 animate-ping rounded-full bg-amber-400" />
-                              {language === 'ar' ? 'بلاصة أخيرة!' : 'Dernier!'}
-                            </span>
-                          ) : (
-                            <span className="text-emerald-400">{language === 'ar' ? 'فايض 🟢' : '2 dispo 🟢'}</span>
-                          )}
+                          {index === 0
+                            ? <span className="text-emerald-400">{language === 'ar' ? 'الأقرب 🟢' : 'Le plus tôt 🟢'}</span>
+                            : <span className="text-blue-300">{language === 'ar' ? 'فارغ' : 'Libre'}</span>}
                         </span>
                       </button>
                     );
@@ -1180,104 +1200,77 @@ export default function FrontOffice({ language, onBookingCreated, onNavigateToAd
                       <input
                         type="date"
                         required
-                        min={new Date().toISOString().split('T')[0]}
+                        min={todayIso}
                         value={preferredDate}
                         onChange={(e) => {
+                          // The first free slot of the new day is picked automatically (effect above).
+                          setDateTouched(true);
                           setPreferredDate(e.target.value);
-                          // Clear selected slot if full on the new date
-                          if (e.target.value) {
-                            const avail = getSlotAvailability(e.target.value, preferredTimeSlot);
-                            if (avail.isFull) {
-                              // Auto-select first slot that has room
-                              const availableSlot = TIME_SLOTS.find(ts => !getSlotAvailability(e.target.value, ts.id).isFull);
-                              if (availableSlot) {
-                                setPreferredTimeSlot(availableSlot.id);
-                              }
-                            }
-                          }
                         }}
                         className="w-full px-4 py-3 rounded-xl border border-slate-800 bg-slate-950 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
                       />
                     </div>
 
-                    {/* Time Slot Selection (Interactive technician capacity occupancy grid) */}
+                    {/* Time slot: free slots of that day, in order. The first one is pre-selected. */}
                     <div className="space-y-2 col-span-1 md:col-span-2">
-                      <div className="flex justify-between items-center mb-1">
+                      <div className="flex flex-wrap justify-between items-center gap-2 mb-1">
                         <label className="block text-sm font-bold text-slate-300 flex items-center gap-1.5">
                           <Clock className="w-4 h-4 text-slate-500" />
-                          <span>{language === 'ar' ? 'البلايص الفايضين في الورشة:' : 'Créneaux horaires disponibles à l\'atelier :'}</span>
+                          <span>{language === 'ar' ? 'الأوقات الفارغة في الورشة:' : 'Créneaux libres à l\'atelier :'}</span>
                         </label>
                         <span className="text-[10px] font-bold bg-blue-950 border border-blue-900/50 text-blue-400 px-2.5 py-0.5 rounded-full">
-                          {language === 'ar' ? 'الطاقم: 2 فنيين في كل فترة' : 'Capacité : 2 techniciens simultanés'}
+                          {language === 'ar' ? `حريف واحد في كل ${slotMinutes} دقيقة · 9:00 – 17:00` : `Un client par ${slotMinutes} min · 9h – 17h`}
                         </span>
                       </div>
-                      
-                      {preferredDate ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                          {TIME_SLOTS.map((slot) => {
-                            const availability = getSlotAvailability(preferredDate, slot.id);
+
+                      {!preferredDate ? (
+                        <div className="p-5 bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl text-center text-xs text-slate-400">
+                          {language === 'ar' ? '⚠️ اختر تاريخ أولاً باش نوريوك الأوقات الفارغة.' : '⚠️ Choisissez une date pour voir les créneaux libres.'}
+                        </div>
+                      ) : availableSlots.length === 0 ? (
+                        <div className="p-5 bg-red-950/20 border border-red-900/40 rounded-2xl text-center text-xs text-slate-300 space-y-3">
+                          <p>
+                            {isClosedDay(preferredDate)
+                              ? (language === 'ar' ? 'نهار الأحد الورشة مسكّرة.' : 'L\'atelier est fermé le dimanche.')
+                              : (language === 'ar' ? 'النهار هذا ما بقاش فيه وقت فارغ.' : 'Plus aucun créneau libre ce jour-là.')}
+                          </p>
+                          {firstFree && (
+                            <button
+                              type="button"
+                              onClick={() => { setDateTouched(false); setPreferredDate(firstFree.date); setPreferredTimeSlot(firstFree.slot.id); }}
+                              className="btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                            >
+                              {language === 'ar'
+                                ? `خوذ أقرب وقت فارغ: ${firstFree.date.slice(5).split('-').reverse().join('/')} · ${firstFree.slot.id.split(' ')[0]}`
+                                : `Prendre le prochain libre : ${firstFree.date.slice(5).split('-').reverse().join('/')} · ${firstFree.slot.id.split(' ')[0]}`}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+                          {availableSlots.map((slot, index) => {
                             const isSelected = preferredTimeSlot === slot.id;
-                            
                             return (
                               <button
                                 key={slot.id}
                                 type="button"
-                                disabled={availability.isFull}
                                 onClick={() => setPreferredTimeSlot(slot.id)}
-                                className={`p-4 rounded-2xl border text-left rtl:text-right transition-all flex flex-col justify-between h-24 cursor-pointer relative overflow-hidden ${
-                                  availability.isFull
-                                    ? 'bg-red-950/20 border-red-900/40 text-slate-500 cursor-not-allowed opacity-60'
-                                    : isSelected
-                                      ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-600/25 ring-2 ring-blue-500/20'
-                                      : 'bg-slate-950/40 border-slate-800 hover:border-slate-700 text-slate-300 hover:bg-slate-900/40'
+                                aria-pressed={isSelected}
+                                className={`px-2 py-3 rounded-xl border text-center transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-600/25 ring-2 ring-blue-500/20'
+                                    : 'bg-slate-950/40 border-slate-800 hover:border-slate-700 text-slate-300 hover:bg-slate-900/40'
                                 }`}
                               >
-                                <div>
-                                  <div className="font-mono font-bold text-sm tracking-wider">
-                                    {slot.id}
-                                  </div>
-                                  <div className={`text-xs mt-0.5 font-medium ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
-                                    {language === 'ar' ? slot.labelAr : slot.labelFr}
-                                  </div>
+                                <div className="font-mono font-bold text-sm">{slot.id.split(' ')[0]}</div>
+                                <div className={`text-[10px] mt-0.5 font-semibold ${isSelected ? 'text-blue-100' : index === 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
+                                  {index === 0
+                                    ? (language === 'ar' ? 'الأقرب' : 'Le plus tôt')
+                                    : `→ ${slot.id.split(' - ')[1]}`}
                                 </div>
-                                
-                                <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold">
-                                  {availability.isFull ? (
-                                    <>
-                                      <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                                      <span className="text-red-400 font-extrabold">
-                                        {language === 'ar' ? 'عبد (0 بلايص)' : 'Complet (0 dispo)'}
-                                      </span>
-                                    </>
-                                  ) : availability.count === 1 ? (
-                                    <>
-                                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                                      <span className={isSelected ? 'text-white' : 'text-amber-400 font-extrabold'}>
-                                        {language === 'ar' ? 'فني واحد فياض' : '1 tech libre'}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                      <span className={isSelected ? 'text-blue-50' : 'text-emerald-400 font-extrabold'}>
-                                        {language === 'ar' ? 'فايض (2 بلايص)' : '2 tech libres'}
-                                      </span>
-                                    </>
-                                  )}
-                                </div>
-                                
-                                {availability.isFull && (
-                                  <div className="absolute top-2 right-2 rtl:left-2 rtl:right-auto">
-                                    <AlertTriangle className="w-4 h-4 text-red-500" />
-                                  </div>
-                                )}
                               </button>
                             );
                           })}
-                        </div>
-                      ) : (
-                        <div className="p-5 bg-slate-950/40 border border-dashed border-slate-800 rounded-2xl text-center text-xs text-slate-400">
-                          {language === 'ar' ? '⚠️ اختر تاريخ أولاً باش نوريوك البلايص الفايضين.' : '⚠️ Veuillez choisir une date ci-dessus pour afficher la disponibilité de nos techniciens.'}
                         </div>
                       )}
                     </div>

@@ -4,12 +4,15 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Booking, Language } from '../../types';
-import { APPOINTMENT_SLOTS, PHONE_BRANDS } from '../../data';
+import { PHONE_BRANDS } from '../../data';
 import { eachDate, isSunday, localISODate, mondayOf, nextWorkDay, shiftISODate } from '../../lib/dates';
 import { analyzeMoney, isPayable } from '../../lib/expenses';
 import { arrivedDay, jobProfit, jobSale, realizedDay } from '../../lib/revenue';
 import { generateTrackingId } from '../../store/bookingsStore';
 import { useExpensesStore } from '../../store/expensesStore';
+import { useScheduleStore } from '../../store/scheduleStore';
+import { checkPlacement, freeSlots, nextFreeSlot, occupiedFrom, parseSlot } from '../../lib/schedule';
+import DailyExpenseForm from './DailyExpenseForm';
 
 const DAY_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const DAY_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
@@ -31,14 +34,13 @@ export default function DayJournal({
   const save = useExpensesStore((state) => state.save);
   const today = localISODate();
   const [day, setDay] = useState(today);
-  const [label, setLabel] = useState(isAr ? 'مواد تنظيف' : 'Nettoyage');
-  const [amount, setAmount] = useState('');
   const [apptDate, setApptDate] = useState(() => nextWorkDay(shiftISODate(localISODate(), 7)));
   const [apptName, setApptName] = useState('');
   const [apptPhone, setApptPhone] = useState('');
   const [apptBrand, setApptBrand] = useState('Apple');
   const [apptModel, setApptModel] = useState('');
-  const [apptSlot, setApptSlot] = useState(APPOINTMENT_SLOTS[0].id);
+  const [apptSlot, setApptSlot] = useState('');
+  const slotMinutes = useScheduleStore((state) => state.slotMinutes);
   const [apptError, setApptError] = useState('');
   const [apptSaving, setApptSaving] = useState(false);
 
@@ -68,19 +70,14 @@ export default function DayJournal({
   );
   const weekPay = week.reduce((sum, item) => sum + wageOf(item), 0);
 
-  const addCost = () => {
-    const value = parseFloat(amount);
-    if (!value || value <= 0 || closed) return;
-    void save({
-      ...book,
-      daily: [...book.daily, { id: `d-${Date.now()}`, day, label: label.trim() || (isAr ? 'مواد تنظيف' : 'Nettoyage'), amount: value }],
-    });
-    setAmount('');
+  const occupied = useMemo(() => occupiedFrom(tickets.filter((ticket) => !ticket.externalId)), [tickets]);
+  const apptChoices = useMemo(() => freeSlots(apptDate, slotMinutes, occupied), [apptDate, slotMinutes, occupied]);
+  // Keep a valid slot selected: the first free one of the chosen day.
+  const chosenSlot = apptChoices.some((slot) => slot.id === apptSlot) ? apptSlot : (apptChoices[0]?.id || '');
+  const jumpToNextFree = () => {
+    const next = nextFreeSlot(apptDate, slotMinutes, occupied);
+    if (next) { setApptDate(next.date); setApptSlot(next.slot.id); }
   };
-
-  const slotCount = (date: string, slot: string) => tickets.filter((ticket) => (
-    ticket.status !== 'cancelled' && ticket.preferredDate === date && ticket.preferredTimeSlot === slot
-  )).length;
 
   const bookAppointment = async () => {
     if (apptSaving) return;
@@ -98,8 +95,9 @@ export default function DayJournal({
       setApptError(isAr ? 'الأحد راحة. اختار يوم آخر.' : 'Dimanche chômé. Choisissez un autre jour.');
       return;
     }
-    if (slotCount(apptDate, apptSlot) >= 2) {
-      setApptError(isAr ? 'هذا الوقت مليان. اختار وقت آخر.' : 'Ce créneau est complet.');
+    const range = parseSlot(chosenSlot);
+    if (!range || checkPlacement(apptDate, range.start, range.end - range.start, occupied)) {
+      setApptError(isAr ? 'ما فماش وقت فارغ في النهار هذا. اختار نهار آخر.' : 'Aucun créneau libre ce jour.');
       return;
     }
     const now = new Date().toISOString();
@@ -114,12 +112,12 @@ export default function DayJournal({
       issueType: 'other',
       description: isAr ? 'موعد محجوز' : 'Rendez-vous réservé',
       preferredDate: apptDate,
-      preferredTimeSlot: apptSlot,
+      preferredTimeSlot: chosenSlot,
       estimatedPrice: 0,
       actualPrice: 0,
       status: 'pending',
       createdAt: now,
-      statusLogs: [{ status: 'pending', timestamp: now, note: isAr ? `موعد ${apptDate} ${apptSlot}` : `RDV ${apptDate} ${apptSlot}` }],
+      statusLogs: [{ status: 'pending', timestamp: now, note: isAr ? `موعد ${apptDate} ${chosenSlot}` : `RDV ${apptDate} ${chosenSlot}` }],
     };
     setApptSaving(true);
     setApptError('');
@@ -280,18 +278,22 @@ export default function DayJournal({
             <button type="button" onClick={() => { if (day >= today && !isSunday(day)) setApptDate(day); }} className="text-[11px] font-bold text-slate-400 cursor-pointer text-start">
               {isAr ? 'أو اليوم المفتوح في اليوميات' : 'Ou le jour ouvert dans le journal'}
             </button>
-            <select value={apptSlot} onChange={(e) => setApptSlot(e.target.value)} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500">
-              {APPOINTMENT_SLOTS.map((slot) => (
-                <option key={slot.id} value={slot.id}>
-                  {(isAr ? slot.labelAr : slot.labelFr)} · {slot.id} ({slotCount(apptDate, slot.id)}/2)
-                </option>
-              ))}
-            </select>
+            <div className="flex gap-2">
+              <select value={chosenSlot} onChange={(e) => setApptSlot(e.target.value)} disabled={apptChoices.length === 0} className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:opacity-50">
+                {apptChoices.length === 0 && <option value="">{isAr ? 'ما فماش وقت فارغ' : 'Complet'}</option>}
+                {apptChoices.map((slot, index) => (
+                  <option key={slot.id} value={slot.id}>{slot.id}{index === 0 ? (isAr ? ' · الأقرب' : ' · le plus tôt') : ''}</option>
+                ))}
+              </select>
+              <button type="button" onClick={jumpToNextFree} className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-2 text-[11px] font-bold text-sky-200 cursor-pointer">
+                {isAr ? 'أول وقت فارغ' : '1er libre'}
+              </button>
+            </div>
             {apptError && <p className="text-[11px] text-rose-300">{apptError}</p>}
             <button type="button" onClick={() => { void bookAppointment(); }} disabled={apptSaving} className="w-full rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-bold py-2 cursor-pointer">
               {apptSaving ? (isAr ? 'جارٍ التسجيل…' : 'Enregistrement…') : (isAr ? 'سجّل الموعد' : 'Enregistrer le rendez-vous')}
             </button>
-            <p className="text-[10px] text-slate-500">{isAr ? 'الأحد راحة، ما يتعملش فيه موعد.' : 'Pas de rendez-vous le dimanche.'}</p>
+            <p className="text-[10px] text-slate-500">{isAr ? `حريف واحد في كل ${slotMinutes} دقيقة، من 9 لـ 5. الأحد راحة.` : `Un client par ${slotMinutes} min, 9h–17h. Dimanche fermé.`}</p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
             <h3 className="font-bold text-sm text-white">{isAr ? 'الخداما' : 'Employés'}</h3>
@@ -313,22 +315,7 @@ export default function DayJournal({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
-            <h3 className="font-bold text-sm text-white">{isAr ? 'مصروف اليوم' : 'Frais du jour'}</h3>
-            <div className="grid grid-cols-[1fr_5rem_auto] gap-2">
-              <input value={label} onChange={(e) => setLabel(e.target.value)} className="bg-slate-900 border border-slate-800 rounded-xl px-2 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <input type="number" min="0" step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={isAr ? 'المبلغ' : 'Montant'} className="bg-slate-900 border border-slate-800 rounded-xl px-2 py-2 text-xs font-mono text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              <button type="button" onClick={addCost} disabled={closed} className="rounded-xl bg-emerald-600 px-2 text-white cursor-pointer disabled:opacity-40"><Plus className="w-4 h-4" /></button>
-            </div>
-            {money.dailyLines.length === 0 && <p className="text-[11px] text-slate-600">{isAr ? 'مثل مواد التنظيف.' : 'Comme le nettoyage.'}</p>}
-            {money.dailyLines.map((line) => (
-              <div key={line.id} className="flex items-center gap-2 text-xs">
-                <span className="flex-1 text-slate-200">{line.label}</span>
-                <span className="font-mono text-rose-300">{line.amount}</span>
-                <button type="button" onClick={() => { void save({ ...book, daily: book.daily.filter((item) => item.id !== line.id) }); }} className="text-slate-500 hover:text-rose-300 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
-              </div>
-            ))}
-          </div>
+          <DailyExpenseForm language={language} day={day} />
         </div>
       </div>
     </div>

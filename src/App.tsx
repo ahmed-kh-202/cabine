@@ -12,6 +12,7 @@ import { Building2, Languages, Smartphone } from 'lucide-react';
 import { useBookingsStore } from './store/bookingsStore';
 import { useShopRepairsStore } from './store/shopRepairsStore';
 import { usePricesStore } from './store/pricesStore';
+import { useScheduleStore } from './store/scheduleStore';
 import { useAuth } from './contexts/AuthContext';
 import { useTheme } from './contexts/ThemeContext';
 
@@ -64,6 +65,9 @@ export default function App() {
     const unsubscribe = initSlots();
     return () => unsubscribe();
   }, [initSlots]);
+
+  // Appointment slot length (30 / 45 min) is public: the booking form needs it.
+  useEffect(() => useScheduleStore.getState().init(), []);
 
   // Full bookings (customer names / phones) are only loaded for signed-in,
   // whitelisted staff. Firestore rules deny public reads anyway.

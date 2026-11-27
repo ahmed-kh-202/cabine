@@ -19,11 +19,28 @@ export interface WeeklyExpense {
   amount: number;
 }
 
+export type DailyExpenseCategory = 'cleaning' | 'broken_part' | 'accident' | 'other';
+
+export const DAILY_EXPENSE_CATEGORIES: { id: DailyExpenseCategory; ar: string; fr: string }[] = [
+  { id: 'cleaning', ar: 'مواد تنظيف', fr: 'Produits de nettoyage' },
+  { id: 'broken_part', ar: 'قطعة تكسّرت', fr: 'Pièce cassée' },
+  { id: 'accident', ar: 'حادث / خسارة', fr: 'Accident / perte' },
+  { id: 'other', ar: 'مصروف آخر', fr: 'Autre' },
+];
+
+export function categoryLabel(id: string | undefined, isAr: boolean): string {
+  const found = DAILY_EXPENSE_CATEGORIES.find((c) => c.id === id) || DAILY_EXPENSE_CATEGORIES[3];
+  return isAr ? found.ar : found.fr;
+}
+
 export interface DailyExpense {
   id: string;
   day: string;
+  /** Short title shown in lists. Older lines only have this. */
   label: string;
   amount: number;
+  category?: DailyExpenseCategory;
+  note?: string;
 }
 
 export interface ExpenseBook {
@@ -100,12 +117,20 @@ function asBook(raw: unknown): ExpenseBook {
       })).filter((w) => w.weekStart && w.amount > 0)
     : [];
   const daily = Array.isArray(r.daily)
-    ? r.daily.map((item, i) => ({
-        id: String(item?.id || `day-${i}`),
-        day: String(item?.day || ''),
-        label: String(item?.label || ''),
-        amount: Number(item?.amount) || 0,
-      })).filter((item) => item.day && item.amount > 0)
+    ? r.daily.map((item, i): DailyExpense => {
+        const category = DAILY_EXPENSE_CATEGORIES.some((c) => c.id === item?.category)
+          ? item.category as DailyExpenseCategory
+          : undefined;
+        const line: DailyExpense = {
+          id: String(item?.id || `day-${i}`),
+          day: String(item?.day || ''),
+          label: String(item?.label || ''),
+          amount: Number(item?.amount) || 0,
+        };
+        if (category) line.category = category;
+        if (item?.note) line.note = String(item.note).slice(0, 300);
+        return line;
+      }).filter((item) => item.day && item.amount > 0)
     : [];
   return {
     rentMonthly: typeof r.rentMonthly === 'number' && r.rentMonthly >= 0 ? r.rentMonthly : DEFAULT_EXPENSES.rentMonthly,
@@ -183,4 +208,36 @@ export function analyzeMoney(
     expenses: roundMoney(expenses),
     net: roundMoney(revenue - parts - expenses),
   };
+}
+
+export interface DayMoney {
+  day: string;
+  /** Repair profit of the day: money taken minus the parts of those repairs. */
+  profit: number;
+  /** Daily expenses entered for that day (cleaning, broken part, …). */
+  expenses: number;
+  /** profit − expenses */
+  net: number;
+}
+
+/**
+ * Day-by-day money, oldest first. Rent, wages and weekly costs are left out here:
+ * they are shown in the month analysis.
+ */
+export function dailyMoney(tickets: MoneyTicket[], book: ExpenseBook, from: string, to: string): DayMoney[] {
+  const days = eachDate(from, to);
+  const byDay = new Map<string, DayMoney>(days.map((day) => [day, { day, profit: 0, expenses: 0, net: 0 }]));
+  for (const ticket of tickets) {
+    const row = byDay.get(realizedDay(ticket));
+    if (!row) continue;
+    row.profit += realizedAmount(ticket) - (ticket.partCost || 0);
+  }
+  for (const line of book.daily) {
+    const row = byDay.get(line.day);
+    if (row) row.expenses += line.amount;
+  }
+  return days.map((day) => {
+    const row = byDay.get(day)!;
+    return { day, profit: roundMoney(row.profit), expenses: roundMoney(row.expenses), net: roundMoney(row.profit - row.expenses) };
+  });
 }

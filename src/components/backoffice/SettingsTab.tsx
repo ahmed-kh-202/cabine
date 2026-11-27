@@ -6,6 +6,8 @@ import { Settings, Save, Clock, MessageSquare, ShieldCheck, DollarSign, Loader2 
 import { Language } from '../../types';
 import { REPAIR_ISSUES } from '../../data';
 import { usePricesStore } from '../../store/pricesStore';
+import { SLOT_CHOICES, daySlots, normalizeSlotMinutes } from '../../lib/schedule';
+import { useScheduleStore } from '../../store/scheduleStore';
 import { ShopInfo, defaultSmsTemplates, defaultWarranty, fetchShopSettings, loadLocalShopSettings, saveShopSettings } from '../../lib/shop';
 
 interface SettingsTabProps {
@@ -22,6 +24,20 @@ const DAY_LABELS: Record<string, { ar: string; fr: string }> = {
   sat: { ar: 'السبت', fr: 'Samedi' },
   sun: { ar: 'الأحد', fr: 'Dimanche' },
 };
+
+// Declared outside the component: a component created inside render is a new
+// type on every keystroke, so React remounted the inputs and they lost focus.
+function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
+      <div className="flex items-center gap-2 px-6 py-4 border-b border-slate-800 bg-slate-900/40">
+        {icon}
+        <h3 className="font-bold text-slate-200 text-sm">{title}</h3>
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  );
+}
 
 export default function SettingsTab({ language }: SettingsTabProps) {
   const isAr = language === 'ar';
@@ -67,6 +83,7 @@ export default function SettingsTab({ language }: SettingsTabProps) {
       setSettingsSyncWarning(false);
       try {
         await saveShopSettings({ settings, warranty, smsTemplates });
+        useScheduleStore.getState().setSlotMinutes(settings.slotMinutes);
       } catch (err) {
         console.warn('shop settings saved locally only:', err);
         setSettingsSyncWarning(true);
@@ -85,16 +102,6 @@ export default function SettingsTab({ language }: SettingsTabProps) {
       workingDays: s.workingDays.includes(day) ? s.workingDays.filter(d => d !== day) : [...s.workingDays, day]
     }));
   };
-
-  const Section = ({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) => (
-    <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
-      <div className="flex items-center gap-2 px-6 py-4 border-b border-slate-800 bg-slate-900/40">
-        {icon}
-        <h3 className="font-bold text-slate-200 text-sm">{title}</h3>
-      </div>
-      <div className="p-6">{children}</div>
-    </div>
-  );
 
   return (
     <div className="w-full space-y-5">
@@ -149,6 +156,35 @@ export default function SettingsTab({ language }: SettingsTabProps) {
                 className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-200 font-mono" />
             </div>
           </div>
+        </div>
+      </Section>
+
+      {/* Appointments */}
+      <Section icon={<Clock className="w-4 h-4 text-blue-400" />} title={isAr ? 'المواعيد' : 'Rendez-vous'}>
+        <div className="space-y-3 text-xs">
+          <p className="text-slate-400">
+            {isAr
+              ? 'المواعيد من 9:00 لـ 17:00، حريف واحد في كل وقت. الأحد راحة. اختار قدّاش يدوم كل موعد:'
+              : 'Rendez-vous de 9h00 à 17h00, un seul client par créneau. Dimanche fermé. Durée de chaque créneau :'}
+          </p>
+          <div className="flex gap-2">
+            {SLOT_CHOICES.map((minutes) => (
+              <button key={minutes} type="button" aria-pressed={settings.slotMinutes === minutes}
+                onClick={() => setSettings(s => ({ ...s, slotMinutes: minutes }))}
+                className={`px-4 py-2 rounded-xl font-bold border transition cursor-pointer font-mono ${
+                  settings.slotMinutes === minutes
+                    ? 'bg-blue-600 border-blue-500 text-white'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
+                }`}>
+                {minutes} {isAr ? 'دقيقة' : 'min'}
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] text-slate-500">
+            {isAr
+              ? `يعني ${daySlots(normalizeSlotMinutes(settings.slotMinutes)).length} حريف في النهار. المواعيد القديمة تبقى في بلاصتها. اضغط «حفظ» باش يتبدّل في السيت.`
+              : `Soit ${daySlots(normalizeSlotMinutes(settings.slotMinutes)).length} clients par jour. Les RDV existants restent en place. Cliquez « Enregistrer ».`}
+          </p>
         </div>
       </Section>
 

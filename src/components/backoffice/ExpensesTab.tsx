@@ -7,9 +7,10 @@ import React, { useMemo, useState } from 'react';
 import { Wallet, Plus, Trash2 } from 'lucide-react';
 import { Booking, Language } from '../../types';
 import { eachDate, localISODate, mondayOf, shiftISODate } from '../../lib/dates';
-import { analyzeMoney, ExpenseBook, isPayable } from '../../lib/expenses';
+import { analyzeMoney, categoryLabel, ExpenseBook, isPayable } from '../../lib/expenses';
 import { useExpensesStore } from '../../store/expensesStore';
 import AttendanceCalendar from './AttendanceCalendar';
+import DailyExpenseForm from './DailyExpenseForm';
 
 export function MoneyBreakdown({
   language, tickets, from, to, title,
@@ -74,8 +75,7 @@ export default function ExpensesTab({ language, tickets }: { language: Language;
   const [weekOffset, setWeekOffset] = useState(0);
   const [adLabel, setAdLabel] = useState(isAr ? 'إشهار' : 'Publicité');
   const [adAmount, setAdAmount] = useState('');
-  const [dayLabel, setDayLabel] = useState(isAr ? 'مواد تنظيف' : 'Produits de nettoyage');
-  const [dayAmount, setDayAmount] = useState('');
+  const [expenseDay, setExpenseDay] = useState(today);
   const weekStart = shiftISODate(mondayOf(today), weekOffset * 7);
   const update = (next: ExpenseBook) => { void save(next); };
 
@@ -87,16 +87,6 @@ export default function ExpensesTab({ language, tickets }: { language: Language;
       weekly: [...book.weekly, { id: `w-${Date.now()}`, weekStart, label: adLabel.trim() || (isAr ? 'إشهار' : 'Publicité'), amount }],
     });
     setAdAmount('');
-  };
-
-  const addDaily = () => {
-    const amount = parseFloat(dayAmount);
-    if (!amount || amount <= 0) return;
-    update({
-      ...book,
-      daily: [...book.daily, { id: `d-${Date.now()}`, day: today, label: dayLabel.trim() || (isAr ? 'مواد تنظيف' : 'Nettoyage'), amount }],
-    });
-    setDayAmount('');
   };
 
   const workDays = eachDate(weekStart, shiftISODate(weekStart, 5)).filter((day) => day <= today);
@@ -171,34 +161,24 @@ export default function ExpensesTab({ language, tickets }: { language: Language;
 
       <AttendanceCalendar language={language} />
 
+      <DailyExpenseForm
+        language={language}
+        day={expenseDay}
+        onDayChange={setExpenseDay}
+        title={isAr ? 'مصاريف يومية (تنظيف، قطعة تكسّرت، حادث…)' : 'Dépenses du jour (nettoyage, pièce cassée, accident…)'}
+      />
+
       <div className="bg-slate-950 rounded-2xl border border-slate-800 p-5 space-y-3">
-        <h3 className="font-bold text-sm text-white">{isAr ? 'مصاريف اليوم' : 'Frais du jour'}</h3>
-        <p className="text-[10px] text-slate-500">{isAr ? `تُسجَّل على ${today}، مثل مواد التنظيف.` : `Enregistré le ${today}, comme les produits de nettoyage.`}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_auto] gap-2">
-          <input
-            value={dayLabel}
-            onChange={(e) => setDayLabel(e.target.value)}
-            placeholder={isAr ? 'مواد تنظيف' : 'Nettoyage'}
-            className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <input
-            type="number" min="0" step="0.5" value={dayAmount}
-            onChange={(e) => setDayAmount(e.target.value)}
-            placeholder={isAr ? 'المبلغ' : 'Montant'}
-            className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-          <button type="button" onClick={addDaily} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl px-3 py-2 cursor-pointer flex items-center justify-center gap-1">
-            <Plus className="w-3.5 h-3.5" />{isAr ? 'إضافة' : 'Ajouter'}
-          </button>
-        </div>
-        <div className="space-y-1">
+        <h3 className="font-bold text-sm text-white">{isAr ? 'كل المصاريف اليومية' : 'Toutes les dépenses du jour'}</h3>
+        <div className="space-y-1 max-h-80 overflow-y-auto">
           {book.daily.length === 0 && <p className="text-[11px] text-slate-600">{isAr ? 'لا يوجد مصروف يومي بعد.' : 'Aucun frais du jour.'}</p>}
           {[...book.daily].sort((a, b) => b.day.localeCompare(a.day)).map((line) => (
             <div key={line.id} className="flex items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs">
-              <span className="text-slate-500 font-mono">{line.day}</span>
-              <span className="text-slate-200 flex-1">{line.label}</span>
+              <button type="button" onClick={() => setExpenseDay(line.day)} className="text-slate-500 font-mono cursor-pointer hover:text-blue-300">{line.day}</button>
+              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300 shrink-0">{line.category ? categoryLabel(line.category, isAr) : line.label}</span>
+              <span className="text-slate-400 flex-1 min-w-0 truncate">{line.note || ''}</span>
               <span className="font-mono font-bold text-rose-300">{line.amount} د.ت</span>
-              <button type="button" onClick={() => update({ ...book, daily: book.daily.filter((item) => item.id !== line.id) })} className="text-slate-500 hover:text-rose-300 cursor-pointer">
+              <button type="button" onClick={() => { if (confirm(isAr ? 'تفسخ المصروف هذا؟' : 'Supprimer cette dépense ?')) update({ ...book, daily: book.daily.filter((item) => item.id !== line.id) }); }} className="text-slate-500 hover:text-rose-300 cursor-pointer" aria-label={isAr ? 'فسخ' : 'Supprimer'}>
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>

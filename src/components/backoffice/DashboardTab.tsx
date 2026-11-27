@@ -14,6 +14,8 @@ import { analyzeMoney } from '../../lib/expenses';
 import { useExpensesStore } from '../../store/expensesStore';
 import { arrivedDay, pipelineAmount, realizedAmount, realizedDay, roundMoney } from '../../lib/revenue';
 import { MoneyBreakdown } from './ExpensesTab';
+import DailyProfitPanel from './DailyProfitPanel';
+import { useAuth } from '../../contexts/AuthContext';
 import { useShopRepairsStore, workshopBucket } from '../../store/shopRepairsStore';
 
 interface DashboardTabProps {
@@ -137,6 +139,8 @@ export default function DashboardTab({ language, bookings, historyBookings, tech
   const shopLoading = useShopRepairsStore((state) => state.loading);
   const shopError = useShopRepairsStore((state) => state.error);
   const expenseBook = useExpensesStore((state) => state.book);
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
 
   const stats = useMemo(() => {
     const seen = new Set<string>();
@@ -227,7 +231,7 @@ export default function DashboardTab({ language, bookings, historyBookings, tech
         <StatCard
           label={isAr ? 'تليفونات اليوم' : 'Téléphones du jour'}
           value={shopLoading ? '…' : stats.todayPhones.length}
-          sub={isAr ? `ربح اليوم ${todayProfit} د.ت` : `Bénéfice du jour ${todayProfit} TND`}
+          sub={isAdmin ? (isAr ? `ربح اليوم ${todayProfit} د.ت` : `Bénéfice du jour ${todayProfit} TND`) : undefined}
           icon={<Smartphone className="w-4 h-4 text-sky-400" />}
           color="bg-sky-500"
         />
@@ -304,13 +308,18 @@ export default function DashboardTab({ language, bookings, historyBookings, tech
         </div>
       </div>
 
-      <MoneyBreakdown
-        language={language}
-        tickets={stats.tickets}
-        from={`${localISODate().slice(0, 8)}01`}
-        to={localISODate()}
-        title={isAr ? 'تحليل هذا الشهر' : 'Analyse de ce mois'}
-      />
+      {/* Money is for the owner only (same as the Expenses tab). */}
+      {isAdmin && <DailyProfitPanel language={language} tickets={stats.tickets} />}
+
+      {isAdmin && (
+        <MoneyBreakdown
+          language={language}
+          tickets={stats.tickets}
+          from={`${localISODate().slice(0, 8)}01`}
+          to={localISODate()}
+          title={isAr ? 'تحليل هذا الشهر' : 'Analyse de ce mois'}
+        />
+      )}
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -369,7 +378,7 @@ export default function DashboardTab({ language, bookings, historyBookings, tech
                     <p className="text-xs font-bold text-white truncate">{b.customerName}</p>
                     <p className="text-[10px] text-slate-500">{b.phoneBrand} {b.phoneModel}</p>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-mono shrink-0">{b.preferredTimeSlot.split('-')[0]}</span>
+                  <span className="text-[10px] text-slate-400 font-mono shrink-0">{(b.preferredTimeSlot || '').split('-')[0]}</span>
                 </button>
               ))}
             </div>
